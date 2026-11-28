@@ -41,7 +41,15 @@ node tools/tts/generate.mjs --prune                 # 어느 목록에도 없는
 node tools/tts/generate.mjs --manifest-only         # API 호출 없이 manifest.js만 다시 쓰기
 node tools/tts/generate.mjs --batch                 # Batch API: 일일 100회 한도 회피(결과까지 수 분~수 시간). 100문장씩 배치 제출→60초 폴링→저장
 node tools/pwa/build-precache.mjs                   # 배포 전 precache 재생성(mp3는 자동 제외)
+node tools/tts/check.mjs                            # 키 불필요. 문장↔mp3 동기화 검사(통과 exit 0 / 문제 exit 1). --only <game> · --verbose
 ```
+
+### 동기화 검사 `tools/tts/check.mjs` (발화 문장·게임 데이터·새 게임 수정 시 실행)
+- (a) phrases 의 모든 문장에 mp3 가 있는지, `manifest.js` 가 실제 파일·목록과 맞는지(불일치 → `generate.mjs --manifest-only`). 누락 → 게임·문장 목록 출력, `generate.mjs --batch`(키 필요)로 생성. 어느 목록에도 없는 고아 mp3 는 경고만(`--prune`).
+- (b) 게임 소스의 발화 wrapper 호출(설정표 `WRAPPERS`, check.mjs 상단)에서 첫 인자의 문자열 리터럴을 뽑아 그 게임 phrases 문장의 부분문자열인지 확인. 템플릿·`+` 연결은 고정 조각(문장부호 제외 2글자 이상)마다 확인. 위반은 `파일:줄`·문자열·게임으로 출력.
+- (c) KidsTTS 를 쓰는 게임은 `index.html` 에 `../_shared/voice/manifest.js` → `../_shared/tts.js` 순서 로드, `phrases/<게임>.mjs` 존재, `WRAPPERS` 등록이 필요. 게임 코드의 `speechSynthesis` 직접 호출도 실패(재생 경로 우회 방지).
+- **한계**: 변수로만 넘기는 호출(`speak(message)`)은 정적 검사 불가 → 건너뜀(`--verbose`로 목록). 데이터 기반 동적 문장은 phrases 가 게임 소스의 데이터 블록을 직접 읽어(복사 없음) 커버하므로, 새 데이터 구조·조합 문장을 추가하면 phrases 를 같이 고칠 것. 새 게임/새 wrapper 이름은 `WRAPPERS` 에 등록.
+- `phrases/*.mjs` 의 소스 읽기 공통 유틸은 `tools/tts/lib.mjs`(`evalBlock`·`readGameFile`). 블록 경계 문자열이 바뀌면 명확한 오류로 알려 줌.
 
 - 문장 목록: `tools/tts/phrases/<게임폴더명>.mjs` (`export default` 문자열 배열, 각 항목 옆에 출처 `파일:줄`). 게임의 발화 문자열·데이터가 바뀌면 이 목록도 같이 갱신.
 - 이미 `<key>.mp3`가 있으면 건너뜀 → 재실행 = 이어서 생성. 같은 문장이 여러 게임에 있으면 파일 1개 공유. 다른 문장이 같은 키면 에러 종료.
