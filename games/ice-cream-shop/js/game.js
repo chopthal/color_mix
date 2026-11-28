@@ -70,7 +70,6 @@
     scaffoldStep: 0,
     swipe: { active: false, startY: 0, id: null },
     muted: false,
-    koreanVoice: null,
     save: { lastFlavorByGuest: {}, visits: 0 },
     endingOpen: false,
   };
@@ -100,59 +99,14 @@
   /* TTS                                                                  */
   /* ------------------------------------------------------------------ */
 
-  function pickKoreanVoice() {
-    if (!window.speechSynthesis) return null;
-    const voices = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().indexOf('ko') === 0);
-    const preferred = voices.find((v) =>
-      /heami|sunhi|yuna|minji|sanna|hajun|유나|산나|하준|female|neural/i.test(v.name)
-    );
-    return preferred || voices[0] || null;
-  }
-
   function speak(text) {
-    if (G.muted || !window.speechSynthesis || !text) return;
-    try {
-      speechSynthesis.cancel();
-    } catch (e) {
-      /* ignore */
-    }
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'ko-KR';
-    utter.rate = 0.92;
-    utter.pitch = 1.08;
-    if (!G.koreanVoice) G.koreanVoice = pickKoreanVoice();
-    if (G.koreanVoice) utter.voice = G.koreanVoice;
-    const isAppleTouch =
-      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isAppleTouch) {
-      window.setTimeout(() => {
-        try {
-          speechSynthesis.speak(utter);
-        } catch (e) {
-          /* ignore */
-        }
-      }, 60);
-    } else {
-      try {
-        speechSynthesis.speak(utter);
-      } catch (e) {
-        /* ignore */
-      }
-    }
+    if (G.muted || !window.KidsTTS || !text) return;
+    KidsTTS.speak(text);
   }
 
   function unlockSpeech() {
-    if (!window.speechSynthesis) return;
-    try {
-      const silent = new SpeechSynthesisUtterance(' ');
-      silent.volume = 0;
-      silent.lang = 'ko-KR';
-      speechSynthesis.speak(silent);
-      speechSynthesis.cancel();
-    } catch (e) {
-      /* ignore */
-    }
+    if (!window.KidsTTS) return;
+    KidsTTS.unlock();
   }
 
   function playKit(preset) {
@@ -861,13 +815,6 @@
     if (window.KidsKit && window.KidsKit.sound && window.KidsKit.sound.isMuted()) {
       G.muted = true;
       els.btnSound.textContent = '🔇';
-    }
-
-    if (window.speechSynthesis) {
-      G.koreanVoice = pickKoreanVoice();
-      speechSynthesis.onvoiceschanged = () => {
-        G.koreanVoice = pickKoreanVoice();
-      };
     }
 
     bind();

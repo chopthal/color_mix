@@ -660,6 +660,8 @@
   </div>
 
   <script src="../_shared/kit.js"></script>
+  <script src="../_shared/voice/manifest.js"></script>
+  <script src="../_shared/tts.js"></script>
   <script>
     const RYB_CUBE = {
       white:  [255, 255, 255],
@@ -763,48 +765,12 @@
       return name.replace(/\s*\(([^)]+)\)\s*/g, ", $1");
     }
 
-    function pickKoreanVoice() {
-      if (!window.speechSynthesis) {
-        return null;
-      }
-
-      const koreanVoices = speechSynthesis.getVoices().filter((voice) => {
-        return voice.lang.toLowerCase().startsWith("ko");
-      });
-      const preferredVoice = koreanVoices.find((voice) => {
-        return /heami|sunhi|yuna|minji|sanna|hajun|유나|산나|하준|female|neural/i.test(voice.name);
-      });
-
-      return preferredVoice || koreanVoices[0] || null;
-    }
-
     function speakText(text) {
-      if (!window.speechSynthesis || !text) {
+      if (!window.KidsTTS || !text) {
         return;
       }
 
-      speechSynthesis.cancel();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "ko-KR";
-      utterance.rate = 0.85;
-      utterance.pitch = 1.08;
-
-      const koreanVoice = pickKoreanVoice();
-      if (koreanVoice) {
-        utterance.voice = koreanVoice;
-      }
-
-      const isAppleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent)
-        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-      if (isAppleTouch) {
-        window.setTimeout(function () {
-          speechSynthesis.speak(utterance);
-        }, 50);
-      } else {
-        speechSynthesis.speak(utterance);
-      }
+      KidsTTS.speak(text);
     }
 
     function speakColorName(name) {
@@ -1462,23 +1428,14 @@
     document.addEventListener("touchstart", function () {}, { passive: true });
 
     function unlockSpeechOnFirstTouch() {
-      if (!window.speechSynthesis) {
+      if (!window.KidsTTS) {
         return;
       }
 
-      const silentUtterance = new SpeechSynthesisUtterance(" ");
-      silentUtterance.volume = 0;
-      silentUtterance.lang = "ko-KR";
-      speechSynthesis.speak(silentUtterance);
-      speechSynthesis.cancel();
+      KidsTTS.unlock();
     }
 
     document.addEventListener("pointerdown", unlockSpeechOnFirstTouch, { once: true });
-
-    if (window.speechSynthesis) {
-      speechSynthesis.getVoices();
-      speechSynthesis.onvoiceschanged = pickKoreanVoice;
-    }
 
     const boot = loadState();
     setTheme(currentTheme);

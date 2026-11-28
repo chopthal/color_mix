@@ -949,6 +949,8 @@
   </div>
 
   <script src="../_shared/kit.js"></script>
+  <script src="../_shared/voice/manifest.js"></script>
+  <script src="../_shared/tts.js"></script>
   <script>
     // ==========================================
     // 0. KidsKit 저장·에셋 슬롯 (파일 없으면 SVG 폴백)
@@ -1631,13 +1633,8 @@
 
     // TTS 읽어주기
     function speakText(text) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'ko-KR';
-      utter.rate = 0.95;
-      utter.pitch = 1.25;
-      window.speechSynthesis.speak(utter);
+      if (!window.KidsTTS) return;
+      KidsTTS.speak(text);
     }
 
     speakMissionBtn.addEventListener('click', (e) => {

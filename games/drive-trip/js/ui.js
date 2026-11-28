@@ -30,18 +30,6 @@ export class UI {
     };
     this.bubbleTimer = 0;
     this.happyTimer = 0;
-    this.voice = null;
-    this.speechOk = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
-    if (this.speechOk) {
-      const pickVoice = () => {
-        const list = window.speechSynthesis.getVoices() || [];
-        this.voice = list.find((v) => /^ko/i.test(v.lang)) || null;
-      };
-      pickVoice();
-      if (typeof window.speechSynthesis.addEventListener === 'function') {
-        window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
-      }
-    }
   }
 
   /* ---------- 토리 ---------- */
@@ -80,32 +68,16 @@ export class UI {
   }
 
   speak(text) {
-    if (!this.speechOk || !this.voice) return;
+    if (!window.KidsTTS) return;
     const ua = navigator.userActivation;
     if (ua && !ua.hasBeenActive) return;
     const K = window.KidsKit;
     if (K && K.sound.isMuted()) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR';
-      u.voice = this.voice;
-      u.rate = 0.95;
-      u.pitch = 1.3;
-      u.volume = 0.9;
-      window.speechSynthesis.speak(u);
-    } catch (e) {
-      /* 음성 실패는 말풍선만 */
-    }
+    window.KidsTTS.speak(text);
   }
 
   stopSpeech() {
-    if (!this.speechOk) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch (e) {
-      /* noop */
-    }
+    if (window.KidsTTS) window.KidsTTS.cancel();
   }
 
   /* ---------- 조작 표시 ---------- */

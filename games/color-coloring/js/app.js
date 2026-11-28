@@ -410,42 +410,14 @@
   }
 
   /* ───────── 음성 ───────── */
-  function pickKoreanVoice() {
-    if (!window.speechSynthesis) return null;
-    var voices = speechSynthesis.getVoices().filter(function (v) {
-      return v.lang && v.lang.toLowerCase().indexOf('ko') === 0;
-    });
-    var preferred = voices.find(function (v) {
-      return /heami|sunhi|yuna|minji|sanna|hajun|유나|산나|하준|female|neural/i.test(v.name);
-    });
-    return preferred || voices[0] || null;
-  }
-
   function speak(text) {
-    if (!window.speechSynthesis || !text) return;
-    speechSynthesis.cancel();
-    var utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'ko-KR';
-    utterance.rate = 0.9;
-    utterance.pitch = 1.08;
-    var voice = pickKoreanVoice();
-    if (voice) utterance.voice = voice;
-    var isAppleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isAppleTouch) {
-      window.setTimeout(function () { speechSynthesis.speak(utterance); }, 60);
-    } else {
-      speechSynthesis.speak(utterance);
-    }
+    if (!window.KidsTTS || !text) return;
+    KidsTTS.speak(text);
   }
 
   function unlockSpeech() {
-    if (!window.speechSynthesis) return;
-    var silent = new SpeechSynthesisUtterance(' ');
-    silent.volume = 0;
-    silent.lang = 'ko-KR';
-    speechSynthesis.speak(silent);
-    speechSynthesis.cancel();
+    if (!window.KidsTTS) return;
+    KidsTTS.unlock();
   }
 
   /* ───────── 무늬 ───────── */
@@ -1747,11 +1719,6 @@
       ensureAudio();
       unlockSpeech();
     }, { once: true });
-
-    if (window.speechSynthesis) {
-      speechSynthesis.getVoices();
-      speechSynthesis.onvoiceschanged = pickKoreanVoice;
-    }
 
     if (window.ResizeObserver) {
       var stageWrap = document.querySelector('.stage-wrap');

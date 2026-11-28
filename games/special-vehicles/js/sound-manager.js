@@ -5,14 +5,6 @@ class SoundManager {
   constructor() {
     this.ctx = null;
     this.isMuted = false;
-    this.ttsAvailable = 'speechSynthesis' in window;
-    this.selectedVoice = null;
-
-    // TTS 보이스 로드
-    if (this.ttsAvailable) {
-      this.initVoices();
-      window.speechSynthesis.onvoiceschanged = () => this.initVoices();
-    }
   }
 
   initAudio() {
@@ -27,35 +19,14 @@ class SoundManager {
     }
   }
 
-  initVoices() {
-    if (!this.ttsAvailable) return;
-    const voices = window.speechSynthesis.getVoices();
-    // 한국어 목소리 우선 선택 (여성/밝은 목소리 선호)
-    this.selectedVoice = voices.find(v => v.lang.startsWith('ko') && (v.name.includes('Yuna') || v.name.includes('SunHi') || v.name.includes('Google') || v.name.includes('Korean')))
-      || voices.find(v => v.lang.startsWith('ko'))
-      || null;
-  }
-
   speak(text) {
-    if (this.isMuted || !this.ttsAvailable || !text) return;
-    try {
-      window.speechSynthesis.cancel(); // 이전 음성 중단
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'ko-KR';
-      utter.rate = 0.95; // 아이들에게 명확하게 들리도록 약간 여유 있는 속도
-      utter.pitch = 1.2; // 밝고 친근한 톤
-      if (this.selectedVoice) {
-        utter.voice = this.selectedVoice;
-      }
-      window.speechSynthesis.speak(utter);
-    } catch (e) {
-      console.warn('TTS playback error:', e);
-    }
+    if (this.isMuted || !window.KidsTTS || !text) return;
+    window.KidsTTS.speak(text);
   }
 
   stopSpeech() {
-    if (this.ttsAvailable) {
-      window.speechSynthesis.cancel();
+    if (window.KidsTTS) {
+      window.KidsTTS.cancel();
     }
   }
 
