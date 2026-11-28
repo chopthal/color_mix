@@ -15,21 +15,13 @@
  * 출력: games/_shared/voice/<key>.mp3 + games/_shared/voice/manifest.js(항상 다시 씀)
  * 키(파일명): games/_shared/tts.js 의 KidsTTS.textKey(text) — node:vm으로 tts.js를 실행해 그대로 사용(재구현 X)
  */
-import { readdir, readFile, writeFile, mkdir, unlink, copyFile, mkdtemp, rm, access } from 'node:fs/promises';
-import { join, basename } from 'node:path';
+import { readFile, writeFile, mkdir, unlink, copyFile, mkdtemp, rm, access } from 'node:fs/promises';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { pathToFileURL, fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import vm from 'node:vm';
 import { VOICE, MODEL, buildPrompt } from './prompt.mjs';
+import { HERE, VOICE_DIR, MANIFEST, die, loadTextKey, loadPhrases, listMp3Keys, computeTodo } from './lib.mjs';
 
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const ROOT = join(HERE, '..', '..');
-// TTS_PHRASES_DIR·TTS_VOICE_DIR·TTS_BATCH_STATE_FILE·TTS_BATCH_POLL_MS 는 테스트(fetch 모킹) 전용 오버라이드.
-const PHRASES_DIR = process.env.TTS_PHRASES_DIR || join(HERE, 'phrases');
-const TTS_JS = join(ROOT, 'games', '_shared', 'tts.js');
-const VOICE_DIR = process.env.TTS_VOICE_DIR || join(ROOT, 'games', '_shared', 'voice');
-const MANIFEST = join(VOICE_DIR, 'manifest.js');
 const BATCH_STATE_FILE = process.env.TTS_BATCH_STATE_FILE || join(HERE, '.batch-state.json');
 
 const CONCURRENCY = 1; // 무료 등급 분당 한도가 낮아 직렬
@@ -64,72 +56,9 @@ function parseArgs(argv) {
   return a;
 }
 
-function die(msg) {
-  console.error(msg);
-  process.exit(1);
-}
-
-/* ───────── tts.js에서 textKey 가져오기 (vm) ───────── */
-async function loadTextKey() {
-  const code = await readFile(TTS_JS, 'utf8');
-  const win = {};
-  const sandbox = {
-    window: win,
-    document: { addEventListener() {}, removeEventListener() {} }, // currentScript 없음 → 음성 비활성
-    navigator: { userAgent: 'node', platform: '', maxTouchPoints: 0 },
-  };
-  vm.createContext(sandbox);
-  vm.runInContext(code, sandbox, { filename: 'tts.js' });
-  const fn = win.KidsTTS && win.KidsTTS.textKey;
-  if (typeof fn !== 'function') die('tts.js에서 KidsTTS.textKey를 찾지 못했습니다.');
-  return (text) => String(fn(text));
-}
-
-/* ───────── 문장 목록 ───────── */
-async function loadPhrases(textKey) {
-  const files = (await readdir(PHRASES_DIR)).filter((f) => f.endsWith('.mjs')).sort();
-  const games = {}; // game → [{ key, text }]
-  const byKey = new Map(); // key → text (정규화 문장) — 게임 간 공유·충돌 검사
-  for (const f of files) {
-    const game = basename(f, '.mjs');
-    const list = (await import(pathToFileURL(join(PHRASES_DIR, f)).href)).default;
-    if (!Array.isArray(list)) die(`${f}: export default 가 배열이 아닙니다.`);
-    const seen = new Set();
-    games[game] = [];
-    for (const raw of list) {
-      const norm = normalizeForKey(raw);
-      const key = textKey(raw);
-      if (!key) { console.warn(`경고: ${f} 빈 문장 건너뜀 (${JSON.stringify(raw)})`); continue; }
-      const prev = byKey.get(key);
-      if (prev !== undefined && prev !== norm) {
-        die(`키 충돌 ${key}: ${JSON.stringify(prev)} ↔ ${JSON.stringify(norm)}`);
-      }
-      byKey.set(key, norm);
-      if (seen.has(key)) continue; // 한 게임 내 중복 제거
-      seen.add(key);
-      games[game].push({ key, text: norm });
-    }
-  }
-  return { games, byKey };
-}
-
-// 키와 같은 기준의 정규화 문자열(공백·줄바꿈 정리). textKey가 같으면 같은 문자열이어야 하므로
-// 충돌 검사용이며 키 계산 자체는 tts.js만 쓴다.
-function normalizeForKey(raw) {
-  return String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
-}
-
 /* ───────── 파일 유틸 ───────── */
 async function exists(p) {
   try { await access(p); return true; } catch { return false; }
-}
-
-async function listMp3Keys() {
-  try {
-    return (await readdir(VOICE_DIR)).filter((f) => f.endsWith('.mp3')).map((f) => basename(f, '.mp3'));
-  } catch {
-    return [];
-  }
 }
 
 async function writeManifest(games) {
@@ -510,16 +439,10 @@ async function main() {
   const todo = new Map(); // key → text
   console.log(`게임별 문장 (목소리 ${VOICE}, 모델 ${MODEL})`);
   for (const g of targetGames) {
-    let fresh = 0;
+    const fresh = computeTodo(games, existing, [g], pendingKeys); // 이 게임의 신규 대상
     let chars = 0;
-    for (const { key, text } of games[g]) {
-      if (!existing.has(key) && !pendingKeys.has(key)) {
-        fresh++;
-        chars += text.length;
-        todo.set(key, text);
-      }
-    }
-    console.log(`  ${g}: 문장 ${games[g].length}개 · 신규 생성 ${fresh}개 · 신규 추정 ${chars}자`);
+    for (const [key, text] of fresh) { chars += text.length; todo.set(key, text); }
+    console.log(`  ${g}: 문장 ${games[g].length}개 · 신규 생성 ${fresh.size}개 · 신규 추정 ${chars}자`);
   }
 
   if (args.dryRun) {

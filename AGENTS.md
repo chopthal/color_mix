@@ -13,6 +13,7 @@
 2. **[종료 게이트] 지시 전 commit/push/PR/배포 금지**
    - `git commit`, `git push`, PR 생성·연결, 배포는 사용자가 명시적으로 지시하기 전에 절대 실행하지 않는다.
    - 완료 시 관련 검증을 실행해 결과만 보고하고 대기한다.
+   - 머지는 PR 검사(GitHub Actions `tts-check` 등)가 **전부 통과(초록)** 한 뒤에만. 진행 중이면 기다리고, 실패면 이번 작업과 무관해 보여도 원인 해결 후 머지(임의 무시 금지).
 
 ## 1. 역할 (상세: `docs/workflow.md` §1)
 
@@ -36,6 +37,7 @@
 | 문법 | 변경한 JS 전부 `node --check <파일>` + 콘솔 오류 0건. ES module(`import`)은 `node --input-type=module --check < <파일>` (plain `--check`는 오탐 실패) |
 | UI 확인 (1순위) | T3 내장 `preview_*` (모바일 폭 preset) |
 | UI 확인 (대안) | `npx --yes serve . -p 4173` + 브라우저 모바일 에뮬레이션 |
+| TTS 문장 동기화 | 발화 문장·게임 데이터·새 게임 수정 시 `node tools/tts/check.mjs` (실패 시 `generate.mjs --batch`, 키 필요) |
 
 기본은 문법·콘솔만. UI 시각 확인이 필요할 때만 preview/serve. 기준 상세: `docs/workflow.md` §7.
 

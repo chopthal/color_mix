@@ -1,0 +1,22 @@
+# TTS 문장 동기화 검사: 발화 문장·게임 데이터 변경 시 사전 생성 음성 누락, speechSynthesis 직접 호출, 배선 누락을 잡는다.
+# 키 불필요(정적 검사). 실패 시 로컬에서 `node tools/tts/generate.mjs --batch` 후 커밋. 상세: docs/tts.md
+name: tts-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tts-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/tts/check.mjs
