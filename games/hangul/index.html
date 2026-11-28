@@ -748,6 +748,8 @@
   </div>
 
   <script src="../_shared/kit.js"></script>
+  <script src="../_shared/voice/manifest.js"></script>
+  <script src="../_shared/tts.js"></script>
   <script>
     // ==========================================
     // 1. 원형 궤도 생성 헬퍼 (반시계 정통 획순 완벽한 원)
@@ -1066,13 +1068,8 @@
     }
 
     function speakText(text) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'ko-KR';
-      utter.rate = 0.95;
-      utter.pitch = 1.25;
-      window.speechSynthesis.speak(utter);
+      if (!window.KidsTTS) return;
+      KidsTTS.speak(text);
     }
 
     // ==========================================

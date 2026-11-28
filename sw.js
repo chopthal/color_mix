@@ -1,6 +1,6 @@
 /* 키즈 놀이터 PWA 서비스 워커 (스코프: 루트 전체)
  * - install: sw-precache.js 목록 전체 precache
- * - activate: 이전 버전 캐시 삭제
+ * - activate: 이전 버전 캐시 삭제 (음성 캐시 kids-voice-v1은 유지)
  * - fetch: 페이지 이동(navigate)은 network-first(3초 초과·오프라인 시 캐시),
  *          그 외 동일 출처 GET은 cache-first(+ignoreSearch), 네트워크 성공 시 캐시 갱신
  */
@@ -9,6 +9,9 @@ importScripts('sw-precache.js');
 var VERSION = self.PRECACHE_VERSION || 'v1';
 var CACHE_NAME = 'kids-precache-' + VERSION;
 var NAV_TIMEOUT_MS = 3000;
+// 사전 생성 음성(mp3): 파일명이 내용 해시라 불변 → 별도 캐시, 버전 갱신에도 지우지 않는다
+var VOICE_CACHE = 'kids-voice-v1';
+var VOICE_PATH = '/games/_shared/voice/';
 
 // 서버가 .html → 301 리다이렉트(예: `npx serve` cleanUrls)를 주면 응답이
 // redirected로 표시되고, 그 응답을 내비게이션에 돌려주면 브라우저가 실패할 수 있다.
@@ -59,7 +62,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        if (key !== CACHE_NAME) return caches.delete(key);
+        if (key !== CACHE_NAME && key !== VOICE_CACHE) return caches.delete(key);
       }));
     }).then(function () {
       return self.clients.claim();
@@ -80,6 +83,20 @@ function fetchAndCache(request) {
   });
 }
 
+function voiceCacheFirst(request) {
+  return caches.open(VOICE_CACHE).then(function (cache) {
+    return cache.match(request).then(function (cached) {
+      if (cached) return cached;
+      return fetch(request).then(function (response) {
+        if (response && response.status === 200 && response.type === 'basic') {
+          cache.put(request, response.clone());
+        }
+        return response;
+      });
+    });
+  });
+}
+
 self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method !== 'GET') return;
@@ -92,6 +109,12 @@ self.addEventListener('fetch', function (event) {
   }
   // 동일 출처만 처리 (글꼴 등 외부 의존은 이미 로컬 자체 호스팅으로 제거)
   if (url.origin !== self.location.origin) return;
+
+  // 음성 mp3: 전용 캐시 cache-first (+네트워크 성공 시 저장)
+  if (url.pathname.indexOf(VOICE_PATH) >= 0 && /\.mp3$/.test(url.pathname)) {
+    event.respondWith(voiceCacheFirst(request));
+    return;
+  }
 
   // 페이지(HTML) 이동은 network-first: 배포 직후에도 새 로비·게임 목록이 바로 보이게.
   // 오프라인이거나 응답이 느리면 캐시로 폴백한다.

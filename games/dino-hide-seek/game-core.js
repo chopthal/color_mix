@@ -234,40 +234,10 @@
     });
   }
 
-  var koreanVoice = null;
-  function pickKoreanVoice() {
-    if (!('speechSynthesis' in window)) return;
-    var voices = [];
-    try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
-    var ko = voices.filter(function (v) { return /^ko/i.test(v.lang || ''); });
-    koreanVoice = ko.filter(function (v) {
-      return /heami|sunhi|yuna|minji|sora|jimin|female|neural/i.test(v.name || '');
-    })[0] || ko[0] || null;
-  }
-  if ('speechSynthesis' in window) {
-    pickKoreanVoice();
-    try { speechSynthesis.onvoiceschanged = pickKoreanVoice; } catch (e) { /* ignore */ }
-  }
-
-  var isAppleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
   function speak(text) {
     if (!text || !state.save || state.save.sound === false) return;
-    if (!('speechSynthesis' in window)) return;
-    try {
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR';
-      u.rate = 0.88;
-      u.pitch = 1.14;
-      if (koreanVoice) u.voice = koreanVoice;
-      if (isAppleTouch) {
-        setTimeout(function () { try { speechSynthesis.speak(u); } catch (e) { } }, 60);
-      } else {
-        speechSynthesis.speak(u);
-      }
-    } catch (e) { /* ignore */ }
+    if (!window.KidsTTS) return;
+    KidsTTS.speak(text);
   }
 
   /* ============================================================
@@ -439,8 +409,8 @@
 
   function toggleSound() {
     state.save.sound = !state.save.sound;
-    if (!state.save.sound && 'speechSynthesis' in window) {
-      try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    if (!state.save.sound && window.KidsTTS) {
+      KidsTTS.cancel();
     }
     saveNow();
     updateSoundUI();
@@ -1483,14 +1453,7 @@
 
   function unlockAudioOnce() {
     try { ensureAudio(); } catch (e) { /* ignore */ }
-    if ('speechSynthesis' in window) {
-      try {
-        var u = new SpeechSynthesisUtterance(' ');
-        u.volume = 0;
-        speechSynthesis.speak(u);
-        speechSynthesis.cancel();
-      } catch (e) { /* ignore */ }
-    }
+    if (window.KidsTTS) KidsTTS.unlock();
     document.removeEventListener('pointerdown', unlockAudioOnce);
   }
 

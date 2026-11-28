@@ -67,6 +67,26 @@
 
 지원 기기에서 짧은 진동. 미지원은 무시. `kind`: `light`(기본) | `soft` | `medium` | `success`
 
+## KidsTTS (`tts.js`)
+
+음성 읽어주기 공용 모듈: 사전 생성 음성 파일(mp3)이 있으면 재생, 없으면 Web Speech 폴백. 클래식 스크립트, `window.KidsTTS` 하나만 노출. 게임 스크립트보다 앞에(`kit.js` 다음) 로드한다. **manifest 스크립트가 `tts.js` 바로 앞**이다.
+
+```html
+<script src="../_shared/voice/manifest.js"></script>
+<script src="../_shared/tts.js"></script>
+```
+
+- `KidsTTS.speak(text, { onend? })` — 이전 발화를 끊고 읽기. 기본 `ko-KR` · rate `0.9` · pitch `1.05` · volume `1`. rate/pitch 덮어쓰기 옵션은 없다(말투 통일).
+- `KidsTTS.cancel()` — 발화 중단(긴 문장의 남은 조각도 폐기)
+- `KidsTTS.unlock()` — iOS/Safari용 무음 발화 unlock(1회). 모듈이 첫 `pointerdown`/`touchend`/`keydown`에 자동 호출하므로 보통 직접 부를 필요 없음
+- `KidsTTS.isAvailable()` — Web Speech 지원 여부
+- `KidsTTS.textKey(text)` — 문장 → 음성 파일 키(`normalize` 후 UTF-8 FNV-1a 32bit hex 8자리). 생성 스크립트와 공유하는 단일 소스
+- 사전 생성 음성: `voice/manifest.js`(`window.KidsTTSVoice`)에 키가 있으면 `voice/<key>.mp3`를 Web Audio로 재생(문장 통째, 분할 X), fetch/decode 실패 시 그 호출만 Web Speech. 첫 제스처 `unlock()`이 AudioContext도 unlock. 로드 1.5초 후 해당 게임 mp3를 fetch만 해서 SW 캐시(`kids-voice-v1`) 예열. 생성·사용법: `docs/tts.md`
+- 음소거(`isMuted` 등) 확인은 **각 게임 wrapper의 몫**. 모듈은 음소거 상태를 모른다
+- voice 선택: 한국어(`/^ko/i`) voice만 대상. 점수 — `Natural|Online|Neural` +4, `Premium|Enhanced|향상` +3, `Google` +3, `Yuna|유나|SunHi|선희` +2, `localService === false` +1. 최고점 선택, `voiceschanged`로 갱신
+- 음성 목록이 로드됐는데 한국어 voice가 없으면 발화하지 않는다(영어 음성의 엉터리 낭독 방지)
+- 텍스트: 이모지·변형 선택자·ZWJ 제거 후 공백 정리, 비면 발화 안 함. 80자 초과는 문장 부호(`. ! ? …`, 줄바꿈) 기준으로 나눠 순차 발화, `onend`는 마지막 조각 뒤 1회
+
 ## 설계 메모
 
 - UX 계약(`docs/PROJECT.md` §5·§8): 소프트 엔딩·휴식 출구, No Penalty

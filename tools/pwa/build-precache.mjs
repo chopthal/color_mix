@@ -67,6 +67,9 @@ async function main() {
     const ext = extname(file).toLowerCase();
     if (EXCLUDE_FILES.has(base)) continue;
     if (!INCLUDE_EXT.has(ext)) continue;
+    // 사전 생성 음성은 전역 precache 제외 (용량 3배 방지) — SW가 별도 캐시 kids-voice-v1에 런타임 보관.
+    // 같은 폴더의 manifest.js는 일반 .js라 포함된다.
+    if (ext === '.mp3' && toUrlPath(rel).startsWith('games/_shared/voice/')) continue;
     included.push(file);
   }
 
