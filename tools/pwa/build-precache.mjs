@@ -28,7 +28,7 @@ const INCLUDE_EXT = new Set([
 
 // 디렉터리 제외
 const EXCLUDE_DIRS = new Set([
-  '.git', 'docs', 'tools', 'node_modules', '.vercel', '.cursor', '.playwright-mcp',
+  '.git', 'docs', 'tools', 'node_modules', '.vercel', '.claude', '.githooks', '.playwright-mcp',
 ]);
 
 // 개별 파일 제외 (확장자 무관)

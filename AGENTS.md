@@ -1,47 +1,42 @@
-# color_mix — Agent 작업 헌법 (SSOT)
+# color_mix — Agent 작업 지침 (레포 규칙)
 
-> Claude Code(오케스트레이터), Cursor Auto(주력 워커), Claude Haiku·Sonnet(보조 워커), Gemini·OpenCode(지명 시) — 모든 에이전트가 동일한 리듬·원칙으로 작업하기 위한 단일 헌법.
-> 구조·도메인·제품 계약은 [`docs/PROJECT.md`](docs/PROJECT.md), 에이전트 노하우는 `docs/` 하위 문서.
+> 먼저 [`docs/agent-handbook.md`](docs/agent-handbook.md)(에이전트 핸드북)를 읽는다. 공통 원칙은 핸드북이 정한다.
+> 이 문서에는 color_mix에만 해당하는 규칙만 둔다. 핸드북과 다르면 더 엄격한 쪽을 따른다. 어느 쪽이 엄격한지 애매하면 멈추고 사용자에게 묻는다.
+> 핸드북 사본은 고치지 않는다. 고칠 점은 보고만 한다. 원본(볼트)과 맞추는 일은 사람이 한다.
+> 구조·도메인·제품 계약은 [`docs/PROJECT.md`](docs/PROJECT.md), 역할·워커 배정·위임·감사는 [`docs/workflow.md`](docs/workflow.md)에 있다.
 
-## 0. 2대 절대 게이트
+## 0. 착수와 종료
 
-1. **[착수 게이트] 코드 수정 전 계획 + 워커 컨펌 (필수)**
-   - 방향을 합의한 뒤, 실제 코드 작성/수정 직전에 작업 계획과 함께 `[난이도: 하|중|상|특수 / 워커: <제공자·모델(레벨)>]` 및 **선택 이유 1줄**을 제시하고 대기한다. (단순 질문·상태 확인은 생략)
-   - 사용자가 워커를 지정하거나 "바로 수정해"라고 한 경우에만 구현을 시작한다. 오케스트레이터에게 위임받은 워커는 **브리프가 곧 승인**(`docs/workflow.md` §5).
-   - 티어 기준·워커 배정표·작업 모드(초소형/가벼운/표준) SSOT: `docs/workflow.md` §2~§3. 진입 파일에는 표를 두지 않는다.
+1. **착수: 핸드북 3장 표를 따른다.** 첫 줄에 크기·워커·근거를 쓴다. 형식: `[보통 일 / 워커: Sonnet 5.5(medium)] 근거: 한 줄`.
+   - **한 단계 올리는 일:**
+     - 새 게임·큰 개편은 **큰 일**이다. `docs/PROJECT.md` §8과 `docs/games/_template.md`로 합의하기 전에는 시작하지 않는다.
+     - 로비(`index.html`), 공용 자산(`games/_shared/`), 서비스 워커(`sw.js`·`sw-precache.js`), 여러 게임을 함께 건드리면 최소 **보통 일**이다.
+     - 아이가 듣거나 보는 문구(발화·자막·화면 글자)는 바꾸기 전에 보여 주고 승인받는다. 작은 일이어도 같다 (핸드북 3장).
+   - 워커 모드에서는 브리프가 승인이다 (`docs/workflow.md` §5).
+2. **종료: commit·push·PR·개발 브랜치 머지는 자율, main 머지·배포는 사용자 지시 때만 (핸드북 2-1).**
+   - main에는 직접 push하지 않는다. PR 본문은 무엇 / 왜 / 확인 / 판단 기록 네 칸.
+   - 머지는 PR 검사(GitHub Actions `tts-check` 등)가 전부 통과한 뒤에만 한다. 실패하면 이번 작업과 무관해 보여도 원인을 고친 뒤 머지한다.
 
-2. **[종료 게이트] 지시 전 commit/push/PR/배포 금지**
-   - `git commit`, `git push`, PR 생성·연결, 배포는 사용자가 명시적으로 지시하기 전에 절대 실행하지 않는다.
-   - 완료 시 관련 검증을 실행해 결과만 보고하고 대기한다.
-   - 머지는 PR 검사(GitHub Actions `tts-check` 등)가 **전부 통과(초록)** 한 뒤에만. 진행 중이면 기다리고, 실패면 이번 작업과 무관해 보여도 원인 해결 후 머지(임의 무시 금지).
+## 1. 작업 루프
 
-## 1. 역할 (상세: `docs/workflow.md` §1)
+1. `STATUS.md` 확인 → (필요하면) `docs/PROJECT.md` 해당 절
+2. `STATUS`「다음 할 일」만 한다. 비어 있으면 구현하지 말고 다음 1개를 묻는다
+3. 막힘: `STATUS`「막힘」에 한 줄 → 멈춤
+4. 완료: 검증 실행 → `STATUS` 갱신. 과거 이력은 `git log`. 새 설계·도메인 합의는 즉시 `docs/`에 반영
+5. 같은 작업 폴더에서 동시에 구현하지 않는다
 
-- **오케스트레이터:** Claude Opus 5.5(medium). 모든 세션 시작점. 조사·분해·배정·브리프 위임·감사(diff 리뷰 + 검증 재실행)·테스트 시나리오.
-- **워커:** 주력 Cursor Auto. Claude Haiku·Sonnet은 사용량을 보아 착수 게이트에 `참고:`로 보조 추천 후 승인 시 투입(특수 티어는 Opus 기본). Gemini·OpenCode는 사용자가 대화에서 지명할 때만.
-- 브리프 형식: `docs/agent-prompt-templates.md` D / D-lite.
-
-## 2. 작업 루프
-
-1. `STATUS.md` 확인 → (필요 시) `docs/PROJECT.md` 해당 절
-2. `STATUS`「다음 할 일」만 수행. 비어 있으면 구현하지 말고 다음 1개를 질문
-3. 막힘: `STATUS`「막힘」에 한 줄 → 중단
-4. 완료: 관련 검증 실행 → `STATUS` 갱신. **과거 이력은 `git log -n 5`**(일기장 없음). 새 설계·도메인 합의는 즉시 `docs/`에 반영(Direct-to-Docs)
-5. 직렬 핸드오프. 같은 워킹트리 동시 구현 금지
-
-## 3. 검증 명령 (SSOT)
+## 2. 검증 명령
 
 | 목적 | 명령 |
 |------|------|
-| 타입·테스트·린트 | 해당 없음 (정적 HTML/JS, 빌드·패키지 없음) |
 | 문법 | 변경한 JS 전부 `node --check <파일>` + 콘솔 오류 0건. ES module(`import`)은 `node --input-type=module --check < <파일>` (plain `--check`는 오탐 실패) |
 | UI 확인 (1순위) | T3 내장 `preview_*` (모바일 폭 preset) |
 | UI 확인 (대안) | `npx --yes serve . -p 4173` + 브라우저 모바일 에뮬레이션 |
 | TTS 문장 동기화 | 발화 문장·게임 데이터·새 게임 수정 시 `node tools/tts/check.mjs` (실패 시 `generate.mjs --batch`, 키 필요) |
 
-기본은 문법·콘솔만. UI 시각 확인이 필요할 때만 preview/serve. 기준 상세: `docs/workflow.md` §7.
+빌드·패키지가 없는 정적 HTML/JS 레포다. 기본은 문법·콘솔만 보고, UI 확인은 필요할 때만 한다. 기준 상세: `docs/workflow.md` §7.
 
-## 4. 커밋 메시지 (요청 시만)
+## 3. 커밋 메시지
 
 ```text
 [Add|Fix|Update|Docs|Chore|Test|Refactor] <한글 요약>
@@ -50,12 +45,22 @@
 • 검증: <실행한 검증 + 결과>
 ```
 
-- `[Debug]` 금지. 시크릿·임시 메모 커밋 금지. 고유 기술명(함수·알고리즘)은 원문 유지.
+고유 기술명(함수·알고리즘)은 원문 그대로 쓴다. 첫 줄 형식은 commit-msg hook이 검사한다.
 
-## 5. 안전·도메인 절대 수칙
+## 4. 안전·도메인
 
-- `.env`·원본 데이터: 사용자만. 임의 생성·덮어쓰기·삭제 금지
-- 만 4세 가드레일·인게임 페르소나·기획 카피: `docs/PROJECT.md` §6 SSOT. 코딩 에이전트 창작·변경 금지 (위임 브리프 포함, 확정 원고의 기계적 반영만)
-- 새 게임·큰 개편: `docs/PROJECT.md` §8 + `docs/games/_template.md` 합의 전 시스템 추가 금지
-- Worktree 격리: 현재 cwd 내 파일만 수정. 임의 `git switch/checkout`·`stash` 금지
-- 교훈 기록: "앞으로 ~하겠다" 약속 대신 중요한 교훈은 그 자리에서 해당 문서에 기록 (사소하면 문서 늘리지 않음)
+- `.env`·원본 데이터·API 키는 사용자만 다룬다. 생성·덮어쓰기·삭제하지 않는다. Gemini API 키(TTS·이미지 생성)는 환경변수로만 받는다.
+- 만 4세 가드레일·인게임 페르소나·기획 카피는 `docs/PROJECT.md` §6이 원본이다. 에이전트가 창작·변경하지 않는다 (위임 브리프 포함, 확정 원고를 그대로 옮기는 것만).
+- 되돌리기 비싼 곳: main(머지하면 배포), 사전 생성 음성(`generate.mjs --batch`는 유료 API 호출).
+- 중요한 교훈은 "앞으로 ~하겠다" 대신 그 자리에서 해당 문서에 적는다. 사소하면 문서를 늘리지 않는다.
+
+## 5. 막는 장치
+
+| 장치 | 무엇을 막나 | 왜 |
+|---|---|---|
+| `.claude/settings.json` (Claude Code 권한) | 확인 없이 PR 머지·`reset`, 강제 push·`--no-verify`·`stash`·`switch`/`checkout`·`reset --hard`·`core.hooksPath` 변경, `.env` 읽기·쓰기 | main 머지는 사용자 지시 때만 한다. 우회는 hook을 끈다. stash와 switch/checkout은 worktree 격리를 깬다. 새 세션부터 적용된다 |
+| `.githooks/commit-msg` (`tools/hooks/check-commit-msg.mjs`) | 머리말 없는 커밋 메시지 (Merge·Revert·fixup!·squash!·t3 checkpoint는 통과) | 기록 방식을 하나로 맞춘다 (§3) |
+| `.githooks/pre-commit` (`tools/hooks/check-staged-secrets.mjs`) | API 키·개인 키 모양의 추가 줄, `.env` 스테이징 (가짜 값은 줄 끝 `// secret-scan: allow`) | 커밋이 자율이라 비밀이 기록에 들어가는 길을 커밋 앞에서 막는다 |
+| `.githooks/pre-push` (`tools/hooks/check-push-target.mjs`) | main으로의 직접 push | main 머지는 사용자 지시 때만 한다 (§0-2) |
+
+hook은 클론마다 한 번 `git config core.hooksPath .githooks`로 켠다 (패키지가 없어 자동 설치가 없다).
