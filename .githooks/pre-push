@@ -1,0 +1,5 @@
+#!/bin/sh
+node tools/hooks/check-push-target.mjs
+status=$?
+[ "$status" -eq 3 ] && exit 0
+exit $status
