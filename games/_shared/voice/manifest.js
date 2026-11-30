@@ -68,6 +68,23 @@ window.KidsTTSVoice = {
       "fd94a969",
       "ff7e3253"
     ],
+    "burger-shop": [
+      "0a5ed238",
+      "0efed8c5",
+      "1a6eed90",
+      "1ab562a0",
+      "1c243e1a",
+      "3b73abb7",
+      "66b909fa",
+      "813cc668",
+      "8e138d86",
+      "9f563231",
+      "9faffe2e",
+      "c8fdd946",
+      "c995b514",
+      "cb949fb9",
+      "fbaabca6"
+    ],
     "color-coloring": [
       "00bc91e5",
       "057819c7",
