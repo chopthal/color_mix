@@ -1,0 +1,557 @@
+:root {
+  --ink: #5a3b28;
+  --font-main: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --gut: 12px;
+  --st: env(safe-area-inset-top, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px);
+  --top-h: 64px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  font-family: var(--font-main);
+  color: var(--ink);
+  background: #fdebd2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* 은은한 비네트: 가장자리를 따뜻하게 눌러 시선을 가운데로 */
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 58%, rgba(70, 38, 18, 0.2) 100%);
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.hud button,
+.hud a {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-home {
+  position: absolute;
+  z-index: 60;
+  top: calc(var(--gut) + var(--st));
+  left: calc(var(--gut) + var(--sl));
+  height: var(--top-h);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 250, 241, 0.94);
+  color: #b0603e;
+  font-size: 19px;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(90, 50, 25, 0.18);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.nav-home span:first-child {
+  font-size: 22px;
+}
+
+.btn-sound {
+  position: absolute;
+  z-index: 60;
+  top: calc(var(--gut) + var(--st));
+  right: calc(var(--gut) + var(--sr));
+  width: var(--top-h);
+  height: var(--top-h);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 250, 241, 0.94);
+  box-shadow: 0 6px 16px rgba(90, 50, 25, 0.18);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.btn-sound svg {
+  width: 36px;
+  height: 36px;
+}
+
+.btn-sound .snd-off,
+.btn-sound.is-muted .snd-waves {
+  display: none;
+}
+
+.btn-sound.is-muted .snd-off {
+  display: inline;
+}
+
+.btn-sound:active,
+.nav-home:active {
+  transform: scale(0.96);
+}
+
+/* ---------- 주문 카드 (층 그림, 아래 → 위) ---------- */
+
+.order-card {
+  position: fixed;
+  z-index: 30;
+  padding: 10px 8px;
+  border-radius: 26px;
+  background: rgba(255, 250, 241, 0.95);
+  border: 4px solid #e9c99a;
+  box-shadow: 0 8px 20px rgba(90, 50, 25, 0.2);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-24px) scale(0.92);
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.order-card.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.oc-slots {
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.oc-slot {
+  position: relative;
+  min-height: 0;
+  flex-basis: 0;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.oc-slot canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.5;
+  filter: saturate(0.6);
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.oc-slot.is-next {
+  background: #fff1c9;
+  box-shadow: inset 0 0 0 3px #f3c13a;
+}
+
+.oc-slot.is-next canvas,
+.oc-slot.is-done canvas {
+  opacity: 1;
+  filter: none;
+}
+
+.oc-slot.is-nudge {
+  animation: oc-nudge 0.9s ease-in-out infinite;
+}
+
+@keyframes oc-nudge {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-6px) scale(1.07); }
+  60% { transform: translateY(0) scale(0.98); }
+}
+
+.oc-check {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translateY(-50%) scale(0);
+  transition: transform 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+.oc-check svg {
+  width: 100%;
+  height: 100%;
+}
+
+.oc-slot.is-done .oc-check {
+  transform: translateY(-50%) scale(1);
+}
+
+/* ---------- 손가락 힌트 ---------- */
+
+.hand {
+  position: fixed;
+  z-index: 40;
+  left: -24px;
+  top: -4px;
+  width: 64px;
+  height: 76px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  filter: drop-shadow(0 4px 6px rgba(70, 40, 20, 0.3));
+}
+
+.hand svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hand.is-on {
+  opacity: 1;
+}
+
+.hand--tap svg {
+  animation: hand-tap 1.1s ease-in-out infinite;
+}
+
+.hand--swipeUp svg {
+  animation: hand-swipe 1.4s ease-in-out infinite;
+}
+
+@keyframes hand-tap {
+  0%, 100% { transform: translate(10px, 14px) scale(1); }
+  45% { transform: translate(0, 0) scale(0.92); }
+  60% { transform: translate(0, 0) scale(0.92); }
+}
+
+@keyframes hand-swipe {
+  0% { transform: translate(0, 40px); opacity: 0; }
+  15% { opacity: 1; }
+  70% { transform: translate(0, -60px); opacity: 1; }
+  100% { transform: translate(0, -70px); opacity: 0; }
+}
+
+/* ---------- 터치 물결 (모든 터치 100ms 반응) ---------- */
+
+.ripple {
+  position: fixed;
+  z-index: 45;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 246, 220, 0.95);
+  box-shadow: 0 0 10px rgba(255, 210, 140, 0.6);
+  pointer-events: none;
+  animation: ripple 0.5s ease-out forwards;
+}
+
+@keyframes ripple {
+  from { transform: scale(0.3); opacity: 1; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+/* ---------- 사진 ---------- */
+
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #fffdf6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flash.is-on {
+  animation: flash 0.55s ease-out forwards;
+}
+
+@keyframes flash {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.polaroid {
+  position: fixed;
+  z-index: 52;
+  left: 50%;
+  top: 46%;
+  width: min(62vw, 46vh, 340px);
+  padding: 4% 4% 14%;
+  background: #fffdf8;
+  border-radius: 6px;
+  box-shadow: 0 14px 34px rgba(60, 35, 15, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+}
+
+.polaroid.is-on {
+  display: block;
+}
+
+.polaroid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #f3e3cc;
+}
+
+/* ---------- 가게 열기 ---------- */
+
+.start {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  padding-bottom: calc(9vh + var(--sb));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.start.is-on {
+  opacity: 1;
+}
+
+.start.is-on .open-btn {
+  pointer-events: auto;
+}
+
+.start-title {
+  padding: 8px 26px;
+  border-radius: 999px;
+  background: rgba(255, 250, 241, 0.92);
+  color: #b0603e;
+  font-size: clamp(22px, 4.2vmin, 34px);
+  box-shadow: 0 6px 16px rgba(90, 50, 25, 0.18);
+}
+
+.open-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 96px;
+  padding: 14px 40px 14px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffe08a;
+  color: #5a3b28;
+  font-family: var(--font-main);
+  font-size: clamp(28px, 5vmin, 40px);
+  box-shadow: 0 10px 0 #e3b552, 0 16px 28px rgba(90, 50, 25, 0.28);
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: open-pulse 1.6s ease-in-out infinite;
+}
+
+.open-btn svg {
+  width: 68px;
+  height: 68px;
+}
+
+.open-btn:active {
+  transform: translateY(6px) scale(0.98);
+  box-shadow: 0 4px 0 #e3b552, 0 8px 16px rgba(90, 50, 25, 0.28);
+}
+
+@keyframes open-pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.05; }
+}
+
+@media (max-height: 430px) {
+  .start {
+    padding-bottom: calc(5vh + var(--sb));
+    gap: 10px;
+  }
+  .open-btn {
+    min-height: 84px;
+  }
+}
+
+/* 소프트 엔딩 카드가 HUD 위에 오게 */
+.kk-soft-ending {
+  z-index: 9000;
+}
+
+/* ---------- 소프트 엔딩 (아이콘 버튼 — 글을 못 읽어도 구분) ---------- */
+
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 56;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px calc(14px + var(--sb));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.ending.is-on {
+  opacity: 1;
+}
+
+.end-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px 16px;
+  border-radius: 30px;
+  background: rgba(255, 250, 241, 0.95);
+  border: 4px solid #e9c99a;
+  box-shadow: 0 10px 26px rgba(90, 50, 25, 0.25);
+  transform: translateY(30px) scale(0.92);
+  transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.ending.is-on .end-card {
+  transform: none;
+}
+
+.end-title {
+  font-size: clamp(22px, 4.4vmin, 32px);
+  color: #b0603e;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.end-actions {
+  display: flex;
+  gap: 18px;
+}
+
+.ending.is-on .end-btn {
+  pointer-events: auto;
+}
+
+.end-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 132px;
+  min-height: 112px;
+  padding: 8px 18px 10px;
+  border: 0;
+  border-radius: 28px;
+  font-family: var(--font-main);
+  font-size: 22px;
+  color: #5a3b28;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.end-btn svg {
+  width: 72px;
+  height: 72px;
+}
+
+.end-again {
+  background: #ffe08a;
+  box-shadow: 0 8px 0 #e3b552, 0 12px 22px rgba(90, 50, 25, 0.25);
+  animation: open-pulse 1.6s ease-in-out infinite;
+}
+
+.end-rest {
+  background: #d8eefc;
+  box-shadow: 0 8px 0 #9cc7e6, 0 12px 22px rgba(90, 50, 25, 0.2);
+}
+
+.end-btn:active {
+  transform: translateY(5px);
+}
+
+.end-cup {
+  display: none;
+}
+
+.ending.is-rest .end-actions {
+  display: none;
+}
+
+.ending.is-rest .end-cup {
+  display: block;
+}
+
+.end-cup svg {
+  width: 96px;
+  height: 96px;
+}
+
+@media (max-height: 430px) {
+  .end-card {
+    flex-direction: row;
+    gap: 16px;
+    padding: 10px 16px;
+  }
+  .end-title {
+    max-width: 210px;
+    font-size: 24px;
+  }
+  .end-btn {
+    min-width: 112px;
+    min-height: 96px;
+  }
+  .end-btn svg {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* 음료 버튼: 꾹 누르기 손가락 */
+.hand--hold svg {
+  animation: hand-hold 1.4s ease-in-out infinite;
+}
+
+@keyframes hand-hold {
+  0%, 100% { transform: translate(10px, 14px) scale(1); }
+  30%, 75% { transform: translate(0, 0) scale(0.9); }
+}
+
+/* 폰 가로: 가게 열기 버튼을 오른쪽 아래로 (재료통·사진 벽을 가리지 않게) */
+@media (max-height: 430px) and (min-aspect-ratio: 3/2) {
+  .start {
+    align-items: flex-end;
+    padding-right: calc(20px + var(--sr));
+  }
+}

@@ -26,6 +26,7 @@ import { GAMES_DIR, PHRASES_DIR, VOICE_DIR, MANIFEST, ROOT, die, loadTextKey, lo
  */
 const WRAPPERS = {
   'brick-garage': ['BrickSound.speak'],            // js/sound.js speak(text)
+  'burger-shop': ['speak'],                         // js/audio.js speak(text) (호출 인자는 전부 LINES.* 변수)
   'color-coloring': ['speak'],                      // js/app.js
   'color-mix': ['speakText', 'speakColorName'],     // index.html (speakColorName → speakText(spokenColorName(name)))
   'dino-hide-seek': ['speak'],                      // game-core.js
