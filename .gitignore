@@ -4,3 +4,7 @@ dev_log.md
 _desktop.png
 .playwright-mcp/
 tools/tts/.batch-state.json
+
+# 얍! 태권 무대: 로컬 HTTPS 인증서(개인 키 포함)와 E2E 생성물
+.dev-certs/
+tools/taekwondo/fixtures/

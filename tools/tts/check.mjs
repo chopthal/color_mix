@@ -35,6 +35,7 @@ const WRAPPERS = {
   'hangul': ['speakText'],                          // index.html
   'ice-cream-shop': ['speak'],                      // js/game.js
   'special-vehicles': ['soundManager.speak'],       // js/sound-manager.js (window.soundManager.speak)
+  'taekwondo-dance': ['say', 'speak'],              // js/game.js say(text) → js/audio.js speak(text) (인자는 전부 LINES.* 변수)
 };
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 const MANIFEST_SRC = '../_shared/voice/manifest.js';

@@ -12,6 +12,9 @@ var NAV_TIMEOUT_MS = 3000;
 // 사전 생성 음성(mp3): 파일명이 내용 해시라 불변 → 별도 캐시, 버전 갱신에도 지우지 않는다
 var VOICE_CACHE = 'kids-voice-v1';
 var VOICE_PATH = '/games/_shared/voice/';
+// 카메라 인식 파일(MediaPipe WASM·모델, 수십 MB): 사전 캐시에서 빼고 처음 열 때 받아 전용 캐시에 둔다
+var MEDIAPIPE_CACHE = 'kids-mediapipe-v1';
+var MEDIAPIPE_PATH = '/games/taekwondo-dance/vendor/mediapipe/';
 
 // 서버가 .html → 301 리다이렉트(예: `npx serve` cleanUrls)를 주면 응답이
 // redirected로 표시되고, 그 응답을 내비게이션에 돌려주면 브라우저가 실패할 수 있다.
@@ -62,7 +65,7 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        if (key !== CACHE_NAME && key !== VOICE_CACHE) return caches.delete(key);
+        if (key !== CACHE_NAME && key !== VOICE_CACHE && key !== MEDIAPIPE_CACHE) return caches.delete(key);
       }));
     }).then(function () {
       return self.clients.claim();
@@ -83,8 +86,8 @@ function fetchAndCache(request) {
   });
 }
 
-function voiceCacheFirst(request) {
-  return caches.open(VOICE_CACHE).then(function (cache) {
+function runtimeCacheFirst(cacheName, request) {
+  return caches.open(cacheName).then(function (cache) {
     return cache.match(request).then(function (cached) {
       if (cached) return cached;
       return fetch(request).then(function (response) {
@@ -112,7 +115,12 @@ self.addEventListener('fetch', function (event) {
 
   // 음성 mp3: 전용 캐시 cache-first (+네트워크 성공 시 저장)
   if (url.pathname.indexOf(VOICE_PATH) >= 0 && /\.mp3$/.test(url.pathname)) {
-    event.respondWith(voiceCacheFirst(request));
+    event.respondWith(runtimeCacheFirst(VOICE_CACHE, request));
+    return;
+  }
+
+  if (url.pathname.indexOf(MEDIAPIPE_PATH) >= 0) {
+    event.respondWith(runtimeCacheFirst(MEDIAPIPE_CACHE, request));
     return;
   }
 
