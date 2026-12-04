@@ -54,8 +54,19 @@ function yaw(p, deg) {
   return [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]];
 }
 
+/** 몸통 숙임: 엉덩이 가운데를 축으로 위 방향(-y)을 앞(-z)으로 기울인다 */
+function tilt(p, deg) {
+  const c = Math.cos(deg * D2R);
+  const s = Math.sin(deg * D2R);
+  return [p[0], p[1] * c - p[2] * s, p[2] * c + p[1] * s];
+}
+
+/** 상체 관절 번호 (얼굴·어깨·팔·손) — 숙이면 같이 기운다 */
+const UPPER = new Set([...Array(23).keys()]);
+
 /**
  * 자세 → world 33점(미터). opts: { scale, yawDeg }
+ * pose.bow(숙임)·pose.turn(몸 돌기, + = 배가 몸의 왼쪽으로)도 반영한다.
  * 몸 좌표계(카메라를 마주 봄): 몸의 왼쪽 = +x(화면 오른쪽), 위 = -y, 앞(배) = -z(카메라 쪽).
  */
 export function poseToWorld(pose, { scale = 1, yawDeg = 0 } = {}) {
@@ -100,8 +111,11 @@ export function poseToWorld(pose, { scale = 1, yawDeg = 0 } = {}) {
   const [knR, anR] = chain(hipR, pose.legR, 'R', S.thigh, S.shin, false);
 
   const pts = new Array(33);
+  const bow = pose.bow || 0;
+  // yaw(p, d)는 배 방향을 몸의 오른쪽으로 d만큼 돌린다 → turn은 -turn 으로
+  const turn = -(pose.turn || 0);
   const put = (i, p) => {
-    pts[i] = yaw(p, yawDeg);
+    pts[i] = yaw(yaw(UPPER.has(i) ? tilt(p, bow) : p, turn), yawDeg);
   };
   // 얼굴(0~10)은 코 근처, 손(17~22)은 손목, 발(29~32)은 발목 근처 — 판정에는 쓰지 않는다
   for (let i = 0; i <= 10; i++) put(i, add(nose, v(((i % 3) - 1) * 0.03 * scale, -((i % 2) * 0.02) * scale, 0)));

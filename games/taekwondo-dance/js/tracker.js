@@ -1,6 +1,6 @@
 /**
  * 관절 좌표 공급원.
- *   CameraSource — 전면 카메라 + MediaPipe Pose Landmarker (vendor/mediapipe, 로컬 파일만).
+ *   CameraSource — 전면 카메라(스트림은 main.js가 권한 창 한 번으로 받아 넘긴다) + MediaPipe Pose Landmarker (vendor/mediapipe, 로컬 파일만).
  *                  인식은 렌더 루프와 따로 돈다: 새 비디오 프레임이 올 때만(requestVideoFrameCallback,
  *                  없으면 33ms 타이머) detectForVideo 한 번, 결과는 최신 것 하나만 넘긴다.
  *                  GPU delegate 먼저, 실패하면 CPU.
@@ -36,16 +36,6 @@ export class CameraSource {
     this.latency = 0;
     this.delegate = null;
     this.running = false;
-  }
-
-  /** 사용자 제스처 안에서 바로 부른다 (iOS Safari 권한 창). 실패하면 throw */
-  requestStream() {
-    const md = navigator.mediaDevices;
-    if (!md || !md.getUserMedia) return Promise.reject(Object.assign(new Error('getUserMedia unsupported'), { name: 'NotSupportedError' }));
-    return md.getUserMedia({
-      audio: false,
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
-    });
   }
 
   async start(stream) {

@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOVES, REST, SLICE_ORDER, peakPose } from '../../games/taekwondo-dance/js/moves.js';
+import { MOVES, MOVE_IDS, REST, peakPose } from '../../games/taekwondo-dance/js/moves.js';
 import { rng, frameFor } from './synth.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -25,7 +25,16 @@ const clips = {
   partial: clip(REST, { distance: 0.9 }),
   rest: clip(REST),
 };
-for (const id of SLICE_ORDER) clips[id] = clip(peakPose(MOVES[id]));
+for (const id of MOVE_IDS) clips[id] = clip(peakPose(MOVES[id]));
+// 자유 춤 (발견 레이어): 아무 동작도 아닌 큰 움직임 — 손발을 크게 흔든다
+clips.freedance = Array.from({ length: FRAMES * 2 }, (_, i) => {
+  const ph = (i / (FRAMES * 2)) * Math.PI * 4;
+  const p = JSON.parse(JSON.stringify(REST));
+  p.armL = { raise: 60 + 40 * Math.sin(ph), fwd: 30, bend: 40 };
+  p.armR = { raise: 60 - 40 * Math.sin(ph), fwd: 30, bend: 40 };
+  p.legL = { raise: 4 + 12 * Math.max(0, Math.sin(ph)), fwd: 0, bend: 10 };
+  return frameFor(p, { rand });
+});
 
 const body = JSON.stringify({
   generator: 'tools/taekwondo/gen-fixtures.mjs',

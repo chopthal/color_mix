@@ -65,11 +65,12 @@ function seen(image, name) {
  *   none    — 사람 없음
  */
 export function bodyStatus(image) {
-  if (!image || !image.length) return { body: 'none', limbs: { armL: false, armR: false, legL: false, legR: false } };
+  if (!image || !image.length) return { body: 'none', limbs: { armL: false, armR: false, legL: false, legR: false, core: false } };
   const limbs = {};
   for (const [limb, pts] of Object.entries(LIMB_POINTS)) limbs[limb] = pts.every((n) => seen(image, n));
   const core = ['shoulderL', 'shoulderR', 'hipL', 'hipR'].every((n) => seen(image, n));
   const shoulders = seen(image, 'shoulderL') && seen(image, 'shoulderR');
+  limbs.core = core;
   let body = 'none';
   if (core && limbs.armL && limbs.armR && limbs.legL && limbs.legR) body = 'full';
   else if (shoulders) body = 'partial';
@@ -90,6 +91,20 @@ export function bodyFrame(world) {
   const forward = norm(cross(lateral, up));
   const shoulderW = len(sub(sL, sR)) || 1e-6;
   return { lateral, up, forward, midS, midH, shoulderW };
+}
+
+/**
+ * 다리 좌표계: 엉덩이 좌우 + 카메라의 위(-y). 다리는 숙임과 상관없이 선 몸 기준으로 잰다
+ * (캐릭터도 다리가 숙이지 않는 골반에 붙어 있다, rig.js). 카메라가 기울면 그만큼 다리가 든 것처럼 보인다.
+ */
+export function legFrame(world) {
+  const hL = P(world, 'hipL');
+  const hR = P(world, 'hipR');
+  const up = [0, -1, 0];
+  let lateral = sub(hL, hR);
+  lateral = norm(sub(lateral, mul(up, dot(lateral, up))));
+  const forward = norm(cross(lateral, up));
+  return { lateral, up, forward };
 }
 
 /** 한 팔·다리의 raise/fwd/bend (moves.js 정의와 같은 뜻) */
@@ -115,10 +130,13 @@ export function analyze(image, world) {
   const status = bodyStatus(image);
   if (status.body === 'none' || !world || !world.length) return { ...status, pose: null, features: null };
   const frame = bodyFrame(world);
-  const pose = { bow: 0, armL: null, armR: null, legL: null, legR: null };
-  for (const limb of Object.keys(LIMB_POINTS)) pose[limb] = limbAngles(world, frame, limb);
+  const pose = { bow: 0, turn: 0, armL: null, armR: null, legL: null, legR: null };
+  const legs = legFrame(world);
+  for (const limb of Object.keys(LIMB_POINTS)) pose[limb] = limbAngles(world, limb.startsWith('leg') ? legs : frame, limb);
   // 숙임: 몸통 위 방향이 카메라 쪽(-z)으로 기운 각
   pose.bow = Math.atan2(-frame.up[2], -frame.up[1]) * DEG;
+  // 돌기: 배가 향하는 쪽이 카메라 방향(-z)에서 몸의 왼쪽(정면일 때 +x)으로 돈 각
+  pose.turn = Math.atan2(frame.forward[0], -frame.forward[2]) * DEG;
   const rel = (name, base) => dot(sub(P(world, name), base), frame.up) / frame.shoulderW;
   const features = {
     shoulderW: frame.shoulderW,

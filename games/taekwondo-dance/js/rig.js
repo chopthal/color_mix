@@ -3,7 +3,7 @@
  *   root(발바닥) → pelvis → torso(숙임) → head, armL/armR(위팔 → 팔꿈치 → 아래팔·주먹)
  *                         → legL/legR(허벅지 → 무릎 → 종아리·발)
  * 캐릭터는 +z(카메라 쪽)를 본다. 몸의 왼쪽 = +x.
- * 모양은 임시(primitive 조합). 아트 완성은 본편.
+ * 띠 색·띠에 단 별은 setBelt()로 바꾼다 (호야도 아이와 같은 띠를 맨다).
  */
 import * as THREE from '../vendor/three.module.min.js';
 import { LIMBS } from './moves.js';
@@ -104,6 +104,7 @@ export function buildChibi(kind) {
     return m;
   };
 
+  let beltParts = null;
   const root = new THREE.Group();
   const pelvis = new THREE.Group();
   pelvis.position.y = BODY.hipY;
@@ -216,7 +217,7 @@ export function buildChibi(kind) {
       }
     }
     {
-      // 띠 (호야도 같은 띠를 맨다): 허리 둘레 + 매듭 + 늘어진 끝 (흰띠 — 테두리 선으로 도복과 구분)
+      // 띠 (호야도 같은 띠를 맨다): 허리 둘레 + 매듭 + 늘어진 끝. 테두리 선으로 흰띠도 도복과 구분
       const beltMat = extra(PAL.belt, { roughness: 0.5 });
       const edge = extra(PAL.beltEdge, { roughness: 0.7 });
       const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.05, 28, 1, true), beltMat);
@@ -239,6 +240,19 @@ export function buildChibi(kind) {
         end.rotation.z = sx * 0.25;
         torso.add(end);
       }
+      // 띠에 단 별 (최대 3칸, 띠 앞 오른쪽부터)
+      const starMat = extra(0xffd34d, { roughness: 0.35, emissive: 0xffb020, emissiveIntensity: 0.6 });
+      const stars = [];
+      for (let i = 0; i < 3; i++) {
+        const st = new THREE.Mesh(STAR_GEO, starMat);
+        const a = 0.55 + i * 0.32;
+        st.position.set(Math.sin(a) * 0.21, 0.04, Math.cos(a) * 0.21 * 0.88 + 0.006);
+        st.rotation.y = a;
+        st.visible = false;
+        torso.add(st);
+        stars.push(st);
+      }
+      beltParts = { mat: beltMat, edge, stars };
     }
   }
 
@@ -284,15 +298,56 @@ export function buildChibi(kind) {
     }
   });
 
-  return { root, pelvis, torso, head, joints, materials: [...mats] };
+  return { root, pelvis, torso, head, joints, materials: [...mats], belt: beltParts };
+}
+
+/** 띠 색과 띠에 단 별 수 (0~3) */
+export function setBelt(rig, color, stars = 0) {
+  if (!rig.belt) return;
+  rig.belt.mat.color.setHex(color);
+  // 흰띠는 테두리 선으로 도복과 구분, 색 띠는 띠 색을 조금 어둡게
+  const edge = new THREE.Color(color === 0xffffff ? PAL.beltEdge : color).multiplyScalar(color === 0xffffff ? 1 : 0.7);
+  rig.belt.edge.color.copy(edge);
+  rig.belt.stars.forEach((s, i) => (s.visible = i < stars));
+}
+
+const STAR_GEO = (() => {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 0.012 : 0.028;
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: false });
+})();
+
+const _tip = new THREE.Vector3();
+/** 팔·다리 끝(주먹·발)의 world 좌표 */
+export function tipWorld(rig, limb, out = new THREE.Vector3()) {
+  const j = rig.joints[limb];
+  const len = limb.startsWith('arm') ? BODY.forearm : BODY.shin;
+  _tip.set(0, -len, 0);
+  return out.copy(j.lower.localToWorld(_tip));
 }
 
 const _d = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 
-/** 자세(moves.js 형식, 이 캐릭터의 해부학적 좌우) → 관절 회전 */
+const _e = new THREE.Euler();
+const _r = new THREE.Quaternion();
+const _f = new THREE.Vector3();
+const FOOT_R = 0.044;
+const REST_FOOT = -(BODY.thigh + BODY.shin + FOOT_R);
+
+/** 자세(moves.js 형식, 이 캐릭터의 해부학적 좌우) → 관절 회전. 두 다리를 다 굽히면(주춤서기) 골반을 내려 발을 바닥에 둔다 */
 export function applyPose(rig, pose) {
   rig.torso.rotation.x = (pose.bow || 0) * D2R;
+  rig.pelvis.rotation.y = (pose.turn || 0) * D2R;
+  let lowest = 0;
   for (const name of LIMBS) {
     const p = pose[name];
     const j = rig.joints[name];
@@ -304,7 +359,17 @@ export function applyPose(rig, pose) {
     j.upper.quaternion.copy(_q);
     const isArm = name.startsWith('arm');
     j.lower.rotation.set((isArm ? -1 : 1) * p.bend * D2R, 0, 0);
+    if (!isArm) {
+      // 발끝 높이 (골반 기준): 허벅지 회전 · (무릎 아래 종아리 + 발)
+      _r.setFromEuler(_e.set(p.bend * D2R, 0, 0));
+      _f.set(0, -(BODY.shin + FOOT_R), 0).applyQuaternion(_r);
+      _f.y -= BODY.thigh;
+      _f.applyQuaternion(_q);
+      lowest = Math.min(lowest, _f.y);
+    }
   }
+  // 서 있는 다리가 하나라도 있으면 lowest ≈ REST_FOOT → 그대로. 둘 다 굽혔으면 그만큼 내린다
+  rig.pelvis.position.y = BODY.hipY - Math.max(0, lowest - REST_FOOT);
 }
 
 /** 캐릭터 전체 투명도 (화면 밖으로 나가면 살짝 투명) */
