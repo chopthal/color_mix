@@ -35,8 +35,9 @@ function shuffle(arr) {
 
 /* ---------- 캐릭터 동작(clip) — 자세는 그 캐릭터 기준 좌우, 화면에는 mirrorPose로 ---------- */
 
-function clipDemo(move, slow = 1) {
-  return { dur: demoDuration(move, slow), at: (t) => demoPoseAt(move, t, slow) };
+/** 시범 clip: 뻗기·멈춤이 무뎌지지 않게 자세를 빠르게 따라간다 (rate, Driver.update) */
+export function clipDemo(move, slow = 1) {
+  return { dur: demoDuration(move, slow), at: (t) => demoPoseAt(move, t, slow), rate: 40 };
 }
 
 const env = (t, dur, edge) => Math.max(0, Math.min(1, t / edge, (dur - t) / edge));
@@ -124,7 +125,7 @@ function clipSeq(...clips) {
 }
 
 /** 캐릭터 하나의 자세 구동: clip 재생 / 거울(추적) / 쉬기 + 부드러운 보간 */
-class Driver {
+export class Driver {
   constructor(rig) {
     this.rig = rig;
     this.pose = clone(REST);
@@ -145,6 +146,8 @@ class Driver {
     const rates = {};
     if (this.clip) {
       this.clip.t += dt;
+      // 앞 자세에서 clip 첫 자세로 넘어가는 0.15초는 부드럽게
+      if (this.clip.rate && this.clip.t > 0.15) rate = this.clip.rate;
       target = mirrorPose(this.clip.at(this.clip.t));
       if (this.clip.t >= this.clip.dur) this.clip = null;
     } else if (this.mirror) {
@@ -181,9 +184,11 @@ class Driver {
     const k = (r) => 1 - Math.exp(-dt * r);
     this.pose.bow += (target.bow - this.pose.bow) * k(rate);
     this.pose.turn += ((target.turn || 0) - this.pose.turn) * k(rate);
+    this.pose.lean += ((target.lean || 0) - this.pose.lean) * k(rate);
     for (const name of LIMBS) {
       const kk = k(rates[name] || rate);
       for (const key of ['raise', 'fwd', 'bend']) this.pose[name][key] += (target[name][key] - this.pose[name][key]) * kk;
+      this.pose[name].twist += ((target[name].twist || 0) - this.pose[name].twist) * kk;
     }
     applyPose(this.rig, this.pose);
   }

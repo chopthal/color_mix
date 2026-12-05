@@ -336,6 +336,7 @@ export function tipWorld(rig, limb, out = new THREE.Vector3()) {
 
 const _d = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _tw = new THREE.Quaternion();
 
 const _e = new THREE.Euler();
 const _r = new THREE.Quaternion();
@@ -343,9 +344,14 @@ const _f = new THREE.Vector3();
 const FOOT_R = 0.044;
 const REST_FOOT = -(BODY.thigh + BODY.shin + FOOT_R);
 
-/** 자세(moves.js 형식, 이 캐릭터의 해부학적 좌우) → 관절 회전. 두 다리를 다 굽히면(주춤서기) 골반을 내려 발을 바닥에 둔다 */
+/**
+ * 자세(moves.js 형식, 이 캐릭터의 해부학적 좌우) → 관절 회전. 두 다리를 다 굽히면(주춤서기) 골반을 내려 발을 바닥에 둔다.
+ * 시범용 필드(없으면 0, 카메라 거울은 안 쓴다): lean = 몸통 옆 기울기(+ = 몸의 왼쪽으로),
+ * 팔·다리 twist = 위팔·허벅지 축으로 안쪽 돌림(도) — 팔꿈치·무릎이 굽는 방향을 돌린다
+ */
 export function applyPose(rig, pose) {
   rig.torso.rotation.x = (pose.bow || 0) * D2R;
+  rig.torso.rotation.z = -(pose.lean || 0) * D2R;
   rig.pelvis.rotation.y = (pose.turn || 0) * D2R;
   let lowest = 0;
   for (const name of LIMBS) {
@@ -356,6 +362,7 @@ export function applyPose(rig, pose) {
     const f = p.fwd * D2R;
     _d.set(out * Math.cos(f) * Math.sin(r), -Math.cos(r), Math.sin(f) * Math.sin(r)).normalize();
     _q.setFromUnitVectors(DOWN, _d);
+    if (p.twist) _q.premultiply(_tw.setFromAxisAngle(_d, out * p.twist * D2R));
     j.upper.quaternion.copy(_q);
     const isArm = name.startsWith('arm');
     j.lower.rotation.set((isArm ? -1 : 1) * p.bend * D2R, 0, 0);
