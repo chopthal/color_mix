@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="얍! 태권 무대">
+  <title>🥋 얍! 태권 무대</title>
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <meta name="theme-color" content="#3a2b4a">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="../../fonts/fonts.css">
+
+  <link rel="stylesheet" href="../_shared/kit.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <canvas id="scene" aria-label="태권 무대 화면"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="hud">
+    <a class="nav-home" href="../../index.html" aria-label="놀이터로 돌아가기">
+      <span aria-hidden="true">🏠</span>
+      <span>놀이터</span>
+    </a>
+
+    <button class="btn-sound" id="soundBtn" type="button" aria-label="소리 켜기/끄기">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M9 19h7l9-7v24l-9-7H9z" fill="#5b3f6e" stroke="#5b3f6e" stroke-width="3" stroke-linejoin="round"/>
+        <g class="snd-waves" fill="none" stroke="#5b3f6e" stroke-width="3.5" stroke-linecap="round">
+          <path d="M31 18.5c2.2 3.4 2.2 7.6 0 11"/>
+          <path d="M35.5 14.5c4.4 5.8 4.4 13.2 0 19"/>
+        </g>
+        <g class="snd-off" fill="none" stroke="#ec8a73" stroke-width="3.5" stroke-linecap="round">
+          <path d="M31 19l9 10M40 19l-9 10"/>
+        </g>
+      </svg>
+    </button>
+  </div>
+
+  <div id="caption" class="caption" aria-live="polite"></div>
+  <div id="moveLabel" class="move-label" aria-hidden="true"></div>
+  <div id="moveBtns" class="move-btns"></div>
+  <div id="offer" class="offer"></div>
+  <div id="cue" class="cue"></div>
+  <div id="toast" class="toast" aria-hidden="true"></div>
+
+  <div id="beltHud" class="belt-hud" aria-hidden="true">
+    <span class="belt-bar"></span>
+    <span id="beltStars" class="belt-stars"></span>
+  </div>
+
+  <div id="stageSelect" class="stage-select" role="dialog" aria-modal="false">
+    <div id="stageCards" class="stage-cards"></div>
+  </div>
+
+  <div id="camwin" class="camwin" aria-hidden="true">
+    <video id="camVideo" playsinline muted></video>
+    <canvas id="camSkel" width="160" height="120"></canvas>
+  </div>
+
+  <pre id="debug" class="debug" aria-hidden="true"></pre>
+
+  <div id="guardian" class="guardian" role="dialog" aria-modal="false">
+    <div class="guardian-card">
+      <svg class="guardian-ico" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="6" y="14" width="40" height="28" rx="5" fill="#fff6e6" stroke="#3d2b4f" stroke-width="4"/>
+        <circle cx="26" cy="28" r="4" fill="#3d2b4f"/>
+        <path d="M50 46l6 6M56 46l-6 6" stroke="#9a8aa8" stroke-width="3" stroke-linecap="round"/>
+        <path d="M14 52h28" stroke="#3d2b4f" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <p id="guardianText"></p>
+    </div>
+  </div>
+
+  <div id="start" class="start is-on">
+    <button id="openBtn" class="open-btn" type="button">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M6 50h52" stroke="#3d2b4f" stroke-width="4" stroke-linecap="round"/>
+        <path d="M10 50V14h44v36" fill="#b43a4a" stroke="#3d2b4f" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M32 14v36" stroke="#3d2b4f" stroke-width="3"/>
+        <path d="M10 14c6 10 16 14 22 14s16-4 22-14" fill="none" stroke="#ffd98a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="38" r="6" fill="#ffd98a" stroke="#3d2b4f" stroke-width="3"/>
+      </svg>
+      <span id="openLabel"></span>
+    </button>
+  </div>
+
+  <script src="../_shared/kit.js"></script>
+  <script src="../_shared/voice/manifest.js"></script>
+  <script src="../_shared/tts.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

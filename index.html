@@ -683,6 +683,35 @@
       box-shadow: 0 2px 0 #c98a1e;
     }
 
+    /* 카드: 얍! 태권 무대 */
+    .card-taekwondo {
+      border-color: #f3c9c0;
+      color: #b4434f;
+    }
+    .card-taekwondo:hover {
+      border-color: #e06a72;
+    }
+    .card-taekwondo .card-icon-wrap {
+      background: radial-gradient(circle, #fff8f2 0%, #ffe6dd 100%);
+      border: 4px solid #f3c9c0;
+    }
+    .card-taekwondo .card-icon-wrap span {
+      animation: bounce 2.4s infinite ease-in-out;
+    }
+    .card-taekwondo .card-desc-icons {
+      font-size: 26px;
+      letter-spacing: 2px;
+    }
+    .card-taekwondo .play-btn {
+      background: #e06a72;
+      color: #ffffff;
+      box-shadow: 0 5px 0 #a8434c;
+    }
+    .card-taekwondo .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #a8434c;
+    }
+
     /* 카드: 텃밭 */
     .card-veggie {
       border-color: #f5d9a8;
@@ -1165,6 +1194,19 @@
         <p class="card-desc">치익 굽고 차곡차곡 쌓아<br>손님에게 냠냠!</p>
         <button class="play-btn" type="button" tabindex="-1">
           <span>가게 열기!</span> <span>🧑‍🍳</span>
+        </button>
+      </a>
+
+      <!-- 22. 얍! 태권 무대 -->
+      <a href="games/taekwondo-dance/index.html" class="game-card card-taekwondo" id="cardTaekwondo">
+        <span class="card-badge badge-new">새 놀이</span>
+        <div class="card-icon-wrap">
+          <span>🥋</span>
+        </div>
+        <h2 class="card-title">얍! 태권 무대</h2>
+        <p class="card-desc card-desc-icons" aria-hidden="true">🐯 🙌 👊 🦵 🎵</p>
+        <button class="play-btn" type="button" tabindex="-1">
+          <span>무대 열기</span> <span>🎶</span>
         </button>
       </a>
     </main>

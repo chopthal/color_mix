@@ -70,6 +70,8 @@ async function main() {
     // 사전 생성 음성은 전역 precache 제외 (용량 3배 방지) — SW가 별도 캐시 kids-voice-v1에 런타임 보관.
     // 같은 폴더의 manifest.js는 일반 .js라 포함된다.
     if (ext === '.mp3' && toUrlPath(rel).startsWith('games/_shared/voice/')) continue;
+    // 카메라 인식 파일(MediaPipe)은 수십 MB라 제외 — SW가 별도 캐시 kids-mediapipe-v1에 런타임 보관.
+    if (toUrlPath(rel).startsWith('games/taekwondo-dance/vendor/mediapipe/')) continue;
     included.push(file);
   }
 
