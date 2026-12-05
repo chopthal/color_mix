@@ -36,6 +36,20 @@ node tools/dev/https-serve.mjs
 
 `make-certs.mjs --new-ca`로 루트를 새로 만들었다면 iPad의 옛 프로파일을 지우고 1~3을 다시 한다.
 
+## 안 열릴 때: Tailscale로 열기 (인증서 설치 없음)
+
+iPad에 Tailscale(VPN)이 켜져 있으면 `https://<LAN IP>:8443`이 "네트워크 연결이 유실되었습니다"로 끊길 수 있다(2026-12-05 실측: PC에 TCP 연결 자체가 오지 않음, http 8080은 열림).
+PC와 iPad가 같은 tailnet이면 Tailscale이 진짜 인증서를 붙여 준다.
+
+```sh
+node tools/dev/https-serve.mjs --http --port 8090 --host 127.0.0.1 --ca-port 0
+tailscale serve --bg --https=10000 http://127.0.0.1:8090
+```
+
+- iPad: `https://<PC 이름>.<tailnet>.ts.net:10000/games/taekwondo-dance/?debug=1` (`tailscale serve status`가 주소를 보여 준다)
+- tailnet 안에서만 열린다(공개 아님). 다 쓰면 `tailscale serve --https=10000 off`
+- 443·8443에 이미 다른 serve가 있으면 건드리지 않는다. serve가 쓸 수 있는 포트는 443·8443·10000뿐이다.
+
 ## 옵션
 
 - `--port 8443` · `--ca-port 8080`(0이면 끔) · `--host 0.0.0.0`
