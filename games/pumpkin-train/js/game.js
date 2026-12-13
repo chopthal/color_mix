@@ -1373,6 +1373,9 @@
 
       setTimeout(() => {
         this.victoryModal.classList.add('active');
+        window.soundManager.speak(
+          '달콤 파티장 도착! ' + trailerCount + '칸의 사탕 기차 완성!'
+        );
       }, 700);
     }
 
@@ -1396,6 +1399,7 @@
       this.renderGarageCarPreview();
       this.renderGaragePartsGrid();
       this.garageModal.classList.add('active');
+      if (this.garageDesc) window.soundManager.speak(this.garageDesc.textContent);
     }
 
     closeGarageModal() {
@@ -1412,6 +1416,9 @@
         );
         return;
       }
+      window.soundManager.speak(
+        '오늘 모험 대성공! 예쁜 호박 차와 사탕 친구들이 편안히 쉬러 가요'
+      );
       window.KidsKit.softEnding({
         emoji: '🎃🌙',
         title: '오늘 모험 대성공! 예쁜 호박 차와 사탕 친구들이 편안히 쉬러 가요',
@@ -1534,6 +1541,7 @@
       }
       this.hintBubble.classList.add('pop-hint');
       setTimeout(() => this.hintBubble.classList.remove('pop-hint'), 300);
+      window.soundManager.speak(msg);
     }
   }
 

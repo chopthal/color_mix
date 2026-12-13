@@ -19,7 +19,23 @@ class SoundManager {
 
   toggleMute() {
     this.isMuted = !this.isMuted;
+    if (this.isMuted) this.stopSpeech();
     return this.isMuted;
+  }
+
+  speak(text) {
+    if (this.isMuted || !window.KidsTTS) return;
+    const ua = navigator.userActivation;
+    if (ua && !ua.hasBeenActive) return;
+    try {
+      window.KidsTTS.speak(text);
+    } catch (e) { /* ignore */ }
+  }
+
+  stopSpeech() {
+    try {
+      if (window.KidsTTS) window.KidsTTS.cancel();
+    } catch (e) { /* ignore */ }
   }
 
   // 블록 놓기 퐁!
