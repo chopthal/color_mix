@@ -443,7 +443,7 @@
         .filter(Boolean)
         .join('');
       const sparkle = equipped || '🎃';
-      this.showHint('우리 호박 차가 ' + sparkle + ' 달고 빵빵! 다시 만나서 반가워!');
+      this.showHint('우리 호박 차가 빵빵! 다시 만나서 반가워! ' + sparkle);
     }
 
     preloadAssets() {
