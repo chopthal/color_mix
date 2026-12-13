@@ -3,11 +3,11 @@
 > 먼저 [`docs/agent-handbook.md`](docs/agent-handbook.md)(에이전트 핸드북)를 읽는다. 공통 원칙은 핸드북이 정한다.
 > 이 문서에는 color_mix에만 해당하는 규칙만 둔다. 핸드북과 다르면 더 엄격한 쪽을 따른다. 어느 쪽이 엄격한지 애매하면 멈추고 사용자에게 묻는다.
 > 핸드북 사본은 고치지 않는다. 고칠 점은 보고만 한다. 원본(볼트)과 맞추는 일은 사람이 한다.
-> 구조·도메인·제품 계약은 [`docs/PROJECT.md`](docs/PROJECT.md), 역할·워커 배정·위임·감사는 [`docs/workflow.md`](docs/workflow.md)에 있다.
+> 구조·도메인·제품 계약은 [`docs/PROJECT.md`](docs/PROJECT.md), 역할·위임·감사는 [`docs/workflow.md`](docs/workflow.md)에 있다.
 
 ## 0. 착수와 종료
 
-1. **착수: 핸드북 3장 표를 따른다.** 첫 줄에 크기·워커·근거를 쓴다. 형식: `[보통 일 / 워커: Sonnet 5.5(medium)] 근거: 한 줄`.
+1. **착수: 핸드북 3장 표를 따른다.** 첫 줄에 크기와 근거를 쓴다. 형식: `[작은 일|보통 일|큰 일|바깥 일] 근거: 한 줄`. 워커 모델은 오케스트레이터가 일마다 고른다 (`docs/workflow.md` §1).
    - **한 단계 올리는 일:**
      - 새 게임·큰 개편은 **큰 일**이다. `docs/PROJECT.md` §8과 `docs/games/_template.md`로 합의하기 전에는 시작하지 않는다.
      - 로비(`index.html`), 공용 자산(`games/_shared/`), 서비스 워커(`sw.js`·`sw-precache.js`), 여러 게임을 함께 건드리면 최소 **보통 일**이다.
