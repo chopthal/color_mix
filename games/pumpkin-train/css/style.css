@@ -1439,6 +1439,21 @@ body {
   }
 }
 
+@media (max-width: 520px) and (max-height: 700px) {
+  .app-container {
+    gap: 6px;
+  }
+
+  .maze-section {
+    min-height: 180px;
+  }
+
+  .coding-section {
+    padding: 8px;
+    gap: 6px;
+  }
+}
+
 @media (orientation: landscape) and (min-width: 700px) {
   .top-nav {
     max-width: 1280px;
