@@ -65,6 +65,10 @@
   ];
 
   const CANDY_TYPES = ['candy_cane', 'candy_wrap', 'candy_choco', 'candy_star'];
+  const GLIDE_MS = 340;
+  const CANDY_COLLECT_MS = 270;
+  const WARP_SHRINK_MS = 260;
+  const WARP_POP_MS = 320;
 
   const VEHICLES = {
     bulldozer: {
@@ -324,6 +328,18 @@
       };
       this.clearedObstacles = new Set();
       this.collectedCandies = new Set();
+      this.pathHistory = [];
+      this.trailerEls = [];
+      this.carEl = null;
+      this.trainLayer = null;
+      this.reduceMotion = false;
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this.reduceMotion = mq.matches;
+        const onMq = (e) => { this.reduceMotion = e.matches; };
+        if (mq.addEventListener) mq.addEventListener('change', onMq);
+        else if (mq.addListener) mq.addListener(onMq);
+      }
 
       this.garageData = this.loadGarageData();
       this.layoutSeed = this.readLayoutSeed();
@@ -427,7 +443,7 @@
         .filter(Boolean)
         .join('');
       const sparkle = equipped || '🎃';
-      this.showHint('우리 호박 차가 ' + sparkle + ' 달고 빵빵! 다시 만나서 반가워!');
+      this.showHint('우리 호박 차가 빵빵! 다시 만나서 반가워! ' + sparkle);
     }
 
     preloadAssets() {
@@ -456,6 +472,11 @@
 
     cacheDOMElements() {
       this.mazeBoard = document.getElementById('mazeBoard');
+      this.railWrap = document.querySelector('.rail-container-wrap');
+      this.trainLayer = document.createElement('div');
+      this.trainLayer.className = 'train-layer';
+      this.trainLayer.setAttribute('aria-hidden', 'true');
+      this.mazeBoard.appendChild(this.trainLayer);
       this.railTrack = document.getElementById('railTrack');
       this.paletteWrap = document.getElementById('paletteWrap');
       this.btnStart = document.getElementById('btnStart');
@@ -598,6 +619,7 @@
       };
 
       this.renderMaze();
+      this.resetTrain();
       this.renderRail();
       this.updatePreviewFootprints();
       this.clearVehicleSparkle();
@@ -632,6 +654,7 @@
 
       if (render) {
         this.renderMaze();
+        this.renderVehicle();
         this.updatePreviewFootprints();
         window.soundManager.playPop();
       }
@@ -663,6 +686,7 @@
       this.clearedObstacles.clear();
       this.clearBlocks();
       this.renderMaze();
+      this.resetTrain();
       this.updatePreviewFootprints();
       this.showHint('출발선으로 다시 왔어요! 준비 완료! 🎃');
       window.soundManager.playHorn();
@@ -676,7 +700,21 @@
       this.codeBlocks.push(type);
       window.soundManager.playPop();
       this.renderRail();
+      this.scrollRailTo(this.codeBlocks.length - 1);
       this.updatePreviewFootprints();
+    }
+    scrollRailTo(index) {
+      const wrap = this.railWrap;
+      const slot = this.railTrack.children[index];
+      if (!wrap || !slot) return;
+      const wr = wrap.getBoundingClientRect();
+      const sr = slot.getBoundingClientRect();
+      const target =
+        wrap.scrollLeft + (sr.left - wr.left) - (wr.width - sr.width) / 2;
+      const max = wrap.scrollWidth - wrap.clientWidth;
+      const left = Math.max(0, Math.min(max, target));
+      if (Math.abs(left - wrap.scrollLeft) < 1) return;
+      wrap.scrollTo({ left: left, behavior: this.reduceMotion ? 'auto' : 'smooth' });
     }
 
     removeBlock(idx) {
@@ -690,6 +728,7 @@
       this.codeBlocks = [];
       window.soundManager.playRemove();
       this.renderRail();
+      this.scrollRailTo(0);
       this.updatePreviewFootprints();
       this.showHint('레일을 깨끗이 비웠어요 ✨');
     }
@@ -744,7 +783,7 @@
 
     renderMaze() {
       const stage = this.getStage();
-      this.mazeBoard.innerHTML = '';
+      this.mazeBoard.querySelectorAll('.maze-tile').forEach((t) => t.remove());
 
       for (let y = 0; y < 5; y++) {
         for (let x = 0; x < 5; x++) {
@@ -811,26 +850,40 @@
               '</span></div>';
           }
 
-          this.mazeBoard.appendChild(tile);
+          this.mazeBoard.insertBefore(tile, this.trainLayer);
         }
       }
+    }
 
+    sleep(ms) {
+      return new Promise((r) => setTimeout(r, this.reduceMotion ? Math.min(ms, 30) : ms));
+    }
+    placeActor(el, x, y, k, instant) {
+      if (instant) el.classList.add('no-glide');
+      el.style.setProperty('--x', String(x));
+      el.style.setProperty('--y', String(y));
+      el.style.setProperty('--k', String(k || 0));
+      if (instant) {
+        void el.offsetWidth;
+        el.classList.remove('no-glide');
+      }
+    }
+    resetTrain() {
+      this.trailerEls.forEach((el) => el.remove());
+      this.trailerEls = [];
+      this.pathHistory = [{ x: this.carState.x, y: this.carState.y }];
       this.renderVehicle();
     }
 
     renderVehicle() {
-      const oldCar = document.getElementById('pumpkinCar');
-      if (oldCar) oldCar.remove();
-
-      const curTile = document.getElementById(
-        'tile-' + this.carState.x + '-' + this.carState.y
-      );
-      if (!curTile) return;
-
       const v = VEHICLES[this.currentVehicle];
-      const carElem = document.createElement('div');
-      carElem.id = 'pumpkinCar';
-      carElem.className = 'pumpkin-car dir-' + this.carState.dir;
+      const created = !this.carEl;
+      if (created) {
+        this.carEl = document.createElement('div');
+        this.carEl.id = 'pumpkinCar';
+        this.trainLayer.appendChild(this.carEl);
+      }
+      const carElem = this.carEl;
       const hasCarSprite = this.hasAsset(v.assetKey);
 
       let partsHtml = '';
@@ -846,19 +899,9 @@
         }
       });
 
-      let trailersHtml = '';
-      this.carState.trailers.forEach((candy, idx) => {
-        trailersHtml +=
-          '<div class="candy-trailer" style="animation-delay: ' +
-          idx * 0.05 +
-          's"><span class="trailer-wheel">⚙️</span><span class="trailer-candy">' +
-          candy +
-          '</span></div>';
-      });
-
       // 스프라이트에 얼굴·본체가 있으므로 이모지 얼굴·주황 원 배경은 끈다
       carElem.innerHTML =
-        '<div class="car-engine' +
+        '<div class="actor-fx car-fx"><div class="car-tilt"><div class="car-engine' +
         (hasCarSprite ? ' has-car-sprite' : '') +
         '">' +
         partsHtml +
@@ -867,12 +910,91 @@
         this.assetMarkup(v.assetKey, v.icon, 'sprite-img sprite-car') +
         '</span>' +
         (hasCarSprite ? '' : '<span class="car-face">😊</span>') +
-        '</div>' +
-        '<div class="trailer-chain">' +
-        trailersHtml +
-        '</div>';
+        '</div></div></div>';
 
-      curTile.appendChild(carElem);
+      this.setCarDir();
+      this.syncTrain(true);
+    }
+
+    setCarDir() {
+      if (!this.carEl) return;
+      this.carEl.className =
+        'pumpkin-car train-actor car-actor dir-' + this.carState.dir;
+      this.carEl.dataset.dir = this.carState.dir;
+    }
+
+    getCarFx() {
+      return this.carEl ? this.carEl.querySelector('.car-fx') : null;
+    }
+
+    createTrailerEl(j) {
+      const el = document.createElement('div');
+      el.className = 'train-actor trailer-actor';
+      el.innerHTML =
+        '<div class="actor-fx trailer-spawn"><div class="candy-trailer" style="animation-delay: ' +
+        j * 0.05 +
+        's"><span class="trailer-wheel">⚙️</span><span class="trailer-candy">' +
+        this.carState.trailers[j] +
+        '</span></div></div>';
+      el._cx = null;
+      el._cy = null;
+      this.trainLayer.insertBefore(el, this.carEl);
+      const fx = el.querySelector('.actor-fx');
+      setTimeout(() => fx.classList.remove('trailer-spawn'), 400);
+      return el;
+    }
+
+    syncTrain(instant) {
+      if (!this.carEl) return;
+      this.placeActor(this.carEl, this.carState.x, this.carState.y, 0, !!instant);
+      const hist = this.pathHistory;
+      const n = this.carState.trailers.length;
+
+      while (this.trailerEls.length > n) this.trailerEls.pop().remove();
+      while (this.trailerEls.length < n) {
+        this.trailerEls.push(this.createTrailerEl(this.trailerEls.length));
+      }
+
+      const used = new Map();
+      used.set(cellKey(this.carState.x, this.carState.y), 1);
+
+      this.trailerEls.forEach((el, j) => {
+        const cell = hist[Math.max(0, hist.length - 2 - j)] || hist[0];
+        const key = cellKey(cell.x, cell.y);
+        const dup = Math.min(used.get(key) || 0, 2);
+        used.set(key, (used.get(key) || 0) + 1);
+
+        const isNew = el._cx === null;
+        const jump =
+          !isNew && Math.abs(el._cx - cell.x) + Math.abs(el._cy - cell.y) > 1;
+        el.style.transitionDelay = this.reduceMotion ? '0ms' : j * 30 + 'ms';
+        el._cx = cell.x;
+        el._cy = cell.y;
+
+        if (isNew || instant) {
+          this.placeActor(el, cell.x, cell.y, dup, true);
+        } else if (jump && !this.reduceMotion) {
+          const fx = el.querySelector('.actor-fx');
+          fx.classList.add('warp-shrink');
+          setTimeout(() => {
+            this.placeActor(el, cell.x, cell.y, dup, true);
+            fx.classList.remove('warp-shrink');
+            fx.classList.add('warp-pop');
+            setTimeout(() => fx.classList.remove('warp-pop'), WARP_POP_MS);
+          }, WARP_SHRINK_MS * 0.7);
+        } else {
+          this.placeActor(el, cell.x, cell.y, dup, jump);
+        }
+      });
+    }
+    addCellFx(x, y, node, ms) {
+      const fx = document.createElement('div');
+      fx.className = 'train-actor train-fx no-glide';
+      fx.style.setProperty('--x', String(x));
+      fx.style.setProperty('--y', String(y));
+      fx.appendChild(node);
+      this.trainLayer.appendChild(fx);
+      setTimeout(() => fx.remove(), ms);
     }
 
     updatePreviewFootprints() {
@@ -988,6 +1110,7 @@
         railSlots.forEach((slot, sIdx) => {
           slot.classList.toggle('active-running', sIdx === i);
         });
+        this.scrollRailTo(i);
 
         await this.executeBlock(block, stage);
         await new Promise((r) => setTimeout(r, 450));
@@ -1005,6 +1128,7 @@
 
       this.codeBlocks = [];
       this.renderRail();
+      this.scrollRailTo(0);
       this.updatePreviewFootprints();
       this.showHint(
         '잘 도착했어요! 멈춘 곳에서 블록을 더 넣어 파티장으로 가볼까요? 🌟'
@@ -1035,6 +1159,7 @@
       }
 
       this.carState.dir = targetDir;
+      this.setCarDir();
 
       if (targetX < 0 || targetX >= 5 || targetY < 0 || targetY >= 5) {
         this.bumpWall();
@@ -1055,32 +1180,49 @@
 
       this.carState.x = targetX;
       this.carState.y = targetY;
+      this.pathHistory.push({ x: targetX, y: targetY });
       window.soundManager.playChug();
+      this.syncTrain(false);
 
       const tileType = stage.grid[targetY][targetX];
       if (CANDY_ICONS[tileType] && !this.collectedCandies.has(coordKey)) {
+        await this.sleep(CANDY_COLLECT_MS);
         this.collectedCandies.add(coordKey);
         this.carState.trailers.push(CANDY_ICONS[tileType]);
         window.soundManager.playCandy();
+        this.renderMaze();
+        this.syncTrain(false);
         this.showCandyPop(targetX, targetY, CANDY_ICONS[tileType]);
         // 발견 레이어: 2회차+ 에서 가끔 박쥐가 반짝
         this.maybeShowBatSparkle(targetX, targetY);
       }
-
-      this.renderMaze();
 
       if (tileType === 'warp' && stage.warps) {
         const warpRule = stage.warps.find(
           (w) => w.in.x === targetX && w.in.y === targetY
         );
         if (warpRule) {
-          await new Promise((r) => setTimeout(r, 200));
+          await this.sleep(GLIDE_MS + 20);
           window.soundManager.playWarp();
           this.showHint('뾰로롱~! 마녀 모자 터널을 타고 뿅! 🎩✨');
+          const fx = this.getCarFx();
+          if (fx && !this.reduceMotion) {
+            fx.classList.add('warp-shrink');
+            await this.sleep(WARP_SHRINK_MS);
+          }
           this.carState.x = warpRule.out.x;
           this.carState.y = warpRule.out.y;
-          this.renderMaze();
-          await new Promise((r) => setTimeout(r, 300));
+          this.pathHistory.push({ x: warpRule.out.x, y: warpRule.out.y });
+          this.placeActor(this.carEl, warpRule.out.x, warpRule.out.y, 0, true);
+          this.syncTrain(false);
+          if (fx) {
+            fx.classList.remove('warp-shrink');
+            if (!this.reduceMotion) {
+              fx.classList.add('warp-pop');
+              await this.sleep(WARP_POP_MS);
+              fx.classList.remove('warp-pop');
+            }
+          }
         }
       }
     }
@@ -1089,13 +1231,10 @@
       const visits = this.kitStore ? this.kitStore.get('visits', 1) : 1;
       if (visits < 2) return;
       if (Math.random() > 0.35) return;
-      const tile = document.getElementById('tile-' + x + '-' + y);
-      if (!tile) return;
       const bat = document.createElement('div');
       bat.className = 'bat-sparkle';
       bat.textContent = '🦇✨';
-      tile.appendChild(bat);
-      setTimeout(() => bat.remove(), 900);
+      this.addCellFx(x, y, bat, 900);
     }
 
     async performAction(stage) {
@@ -1150,7 +1289,7 @@
     }
 
     wiggleCar() {
-      const car = document.getElementById('pumpkinCar');
+      const car = this.getCarFx();
       if (!car) return;
       car.classList.remove('cute-wiggle');
       void car.offsetWidth;
@@ -1159,7 +1298,7 @@
     }
 
     bumpWall() {
-      const car = document.getElementById('pumpkinCar');
+      const car = this.getCarFx();
       if (car) {
         car.classList.add('bump-bounce');
         setTimeout(() => car.classList.remove('bump-bounce'), 300);
@@ -1168,7 +1307,7 @@
     }
 
     bumpObstacle() {
-      const car = document.getElementById('pumpkinCar');
+      const car = this.getCarFx();
       if (car) {
         car.classList.add('bump-bounce');
         setTimeout(() => car.classList.remove('bump-bounce'), 300);
@@ -1177,13 +1316,10 @@
     }
 
     showCandyPop(x, y, icon) {
-      const tile = document.getElementById('tile-' + x + '-' + y);
-      if (!tile) return;
       const pop = document.createElement('div');
       pop.className = 'candy-fly-pop';
       pop.textContent = icon + ' 착!';
-      tile.appendChild(pop);
-      setTimeout(() => pop.remove(), 700);
+      this.addCellFx(x, y, pop, 700);
     }
 
     stopRunning() {
@@ -1237,6 +1373,9 @@
 
       setTimeout(() => {
         this.victoryModal.classList.add('active');
+        window.soundManager.speak(
+          '달콤 파티장 도착! ' + trailerCount + '칸의 사탕 기차 완성!'
+        );
       }, 700);
     }
 
@@ -1260,6 +1399,7 @@
       this.renderGarageCarPreview();
       this.renderGaragePartsGrid();
       this.garageModal.classList.add('active');
+      if (this.garageDesc) window.soundManager.speak(this.garageDesc.textContent);
     }
 
     closeGarageModal() {
@@ -1276,6 +1416,9 @@
         );
         return;
       }
+      window.soundManager.speak(
+        '오늘 모험 대성공! 예쁜 호박 차와 사탕 친구들이 편안히 쉬러 가요'
+      );
       window.KidsKit.softEnding({
         emoji: '🎃🌙',
         title: '오늘 모험 대성공! 예쁜 호박 차와 사탕 친구들이 편안히 쉬러 가요',
@@ -1398,6 +1541,7 @@
       }
       this.hintBubble.classList.add('pop-hint');
       setTimeout(() => this.hintBubble.classList.remove('pop-hint'), 300);
+      window.soundManager.speak(msg);
     }
   }
 

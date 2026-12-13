@@ -34,6 +34,7 @@ const WRAPPERS = {
   'fishing': ['speakText'],                         // index.html
   'hangul': ['speakText'],                          // index.html
   'ice-cream-shop': ['speak'],                      // js/game.js
+  'pumpkin-train': ['showHint', 'soundManager.speak'], // js/game.js showHint(msg) → js/audio.js soundManager.speak
   'special-vehicles': ['soundManager.speak'],       // js/sound-manager.js (window.soundManager.speak)
   'taekwondo-dance': ['say', 'speak'],              // js/game.js say(text) → js/audio.js speak(text) (인자는 전부 LINES.* 변수)
 };
