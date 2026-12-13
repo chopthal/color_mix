@@ -1343,7 +1343,7 @@ body {
   .maze-grid {
     --board: min(100cqw, 100cqh, 760px);
   }
-  @media (orientation: landscape) and (min-width: 700px) {
+  @media (orientation: landscape) and (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
     .maze-grid {
       --board: min(100cqw, 100cqh, 760px, calc(100dvh - 84px));
     }
@@ -1352,7 +1352,7 @@ body {
 
 /* 좁은 화면(폰)·가로 화면 옆 패널: 조작 버튼은 그림 위·글자 아래로 쌓아 한 줄에 넣는다.
    오른쪽 아래 공용 '쉬자' 버튼 자리는 control-actions 의 오른쪽 여백으로 비워 둔다 */
-@media (max-width: 520px), (orientation: landscape) and (min-width: 700px) {
+@media (max-width: 520px), (orientation: landscape) and (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
   .palette-wrap {
     gap: 6px;
   }
@@ -1454,7 +1454,7 @@ body {
   }
 }
 
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
   .top-nav {
     max-width: 1280px;
   }
@@ -1508,6 +1508,94 @@ body {
 
   .btn-start {
     font-size: 17px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  .top-nav {
+    max-width: none;
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: 4px;
+  }
+
+  .app-container {
+    --panel-w: clamp(380px, 56vw, 520px);
+    max-width: none;
+    row-gap: 6px;
+    column-gap: 12px;
+  }
+
+  .selection-bar {
+    flex-wrap: nowrap;
+    padding: 2px 6px;
+  }
+
+  .vehicle-selector,
+  .stage-selector {
+    gap: 4px;
+  }
+
+  .selector-label {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .stage-tab-btn,
+  .vehicle-tab-btn {
+    padding: 0 6px;
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  .hint-bubble {
+    font-size: 13px;
+  }
+
+  .coding-section {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+
+  .rail-container-wrap {
+    padding: 0 4px;
+  }
+
+  .rail-track {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .rail-slot {
+    flex: 0 0 auto;
+    min-width: 54px;
+  }
+
+  .block-btn,
+  .btn-ctrl {
+    height: 48px;
+  }
+
+  .btn-ctrl {
+    font-size: 12px;
+  }
+
+  .btn-start {
+    font-size: 14px;
+  }
+
+  .palette-wrap,
+  .control-actions {
+    padding-right: 62px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 799px) {
+  .selector-label {
+    display: none;
   }
 }
 
